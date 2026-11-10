@@ -516,6 +516,50 @@ textarea.form-control {
   border-color: var(--color-accent-green);
 }
 
+/* Floating Re-Lock Website Trigger */
+.site-lock-trigger {
+  position: fixed;
+  bottom: 20px;
+  right: 74px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(13, 21, 39, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 998;
+  font-size: 1.15rem;
+  transition: all var(--transition-normal);
+  backdrop-filter: blur(8px);
+}
+.site-lock-trigger:hover {
+  transform: scale(1.1);
+  background: rgba(191, 10, 48, 0.25);
+  border-color: rgba(191, 10, 48, 0.6);
+  box-shadow: 0 8px 25px rgba(191, 10, 48, 0.4);
+}
+
+.admin-lock-btn {
+  background: rgba(191, 10, 48, 0.2);
+  border: 1px solid rgba(191, 10, 48, 0.4);
+  color: #ff8c9f;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+.admin-lock-btn:hover {
+  background: rgba(191, 10, 48, 0.4);
+  border-color: rgba(191, 10, 48, 0.8);
+  color: #ffffff;
+}
+
 /* Admin Login Modal Overlay */
 .admin-modal-overlay {
   position: fixed;

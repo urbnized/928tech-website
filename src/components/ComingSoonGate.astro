@@ -1,0 +1,909 @@
+---
+// ComingSoonGate.astro - Flashy, expressive coming soon lockdown gate with password authorization
+---
+
+<div id="coming-soon-gate" class="coming-soon-gate" role="region" aria-label="Site Coming Soon Notice">
+  <!-- Dynamic Atmospheric Glow Orbs -->
+  <div class="ambient-glow orb-green" aria-hidden="true"></div>
+  <div class="ambient-glow orb-sunset" aria-hidden="true"></div>
+  <div class="ambient-glow orb-blue" aria-hidden="true"></div>
+  <div class="cyber-grid-overlay" aria-hidden="true"></div>
+
+  <div class="gate-wrapper">
+    <!-- Header Brand Section -->
+    <header class="gate-header">
+      <div class="brand-pill">
+        <span class="pulsing-live-dot" aria-hidden="true"></span>
+        <span class="brand-pill-text">🌵 ARIZONA DIGITAL ARCHITECTURE • LAUNCHING SOON</span>
+      </div>
+
+      <div class="brand-logo-container">
+        <img src="/logo.png" alt="928Tech Logo" class="brand-logo" width="260" height="60" />
+      </div>
+
+      <h1 class="gate-headline">
+        The Future of <span class="text-gradient-saguaro">Web Speed</span> &amp; <span class="text-gradient-sunset">AI Visibility</span> is Arriving
+      </h1>
+
+      <p class="gate-subtitle">
+        We are putting the final touches on our ultra-fast edge platform, custom bespoke websites, and ChatGPT/Siri AI optimization engine for local Mohave County &amp; Arizona businesses.
+      </p>
+    </header>
+
+    <!-- Telemetry & Launch Progress -->
+    <section class="telemetry-panel" aria-label="Deployment Status">
+      <div class="telemetry-bar-header">
+        <span class="telemetry-label">SYSTEM CALIBRATION</span>
+        <span class="telemetry-percent">98.4% COMPLETE</span>
+      </div>
+      <div class="telemetry-progress-track">
+        <div class="telemetry-progress-fill"></div>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="telemetry-chip">
+          <span class="chip-dot status-online"></span>
+          <span class="chip-name">Edge CDN</span>
+          <span class="chip-val">ONLINE</span>
+        </div>
+        <div class="telemetry-chip">
+          <span class="chip-dot status-active"></span>
+          <span class="chip-name">AI / AEO Engine</span>
+          <span class="chip-val">CALIBRATING</span>
+        </div>
+        <div class="telemetry-chip">
+          <span class="chip-dot status-locked"></span>
+          <span class="chip-name">Public Gateway</span>
+          <span class="chip-val">LOCKED</span>
+        </div>
+        <div class="telemetry-chip">
+          <span class="chip-dot status-standby"></span>
+          <span class="chip-name">Local AZ Team</span>
+          <span class="chip-val">STANDBY</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Teaser Cards -->
+    <div class="teaser-cards-grid">
+      <div class="teaser-card">
+        <div class="teaser-icon-wrapper icon-green">⚡</div>
+        <h2 class="teaser-title">Sub-Second Speed</h2>
+        <p class="teaser-desc">Lightning-fast custom-coded sites deployed directly on Cloudflare global edge nodes. Zero bloated page builders.</p>
+      </div>
+
+      <div class="teaser-card">
+        <div class="teaser-icon-wrapper icon-sunset">🤖</div>
+        <h2 class="teaser-title">AEO &amp; GEO Engine</h2>
+        <p class="teaser-desc">Dominance beyond Google. Get cited inside AI answers on ChatGPT, Claude, Siri, Alexa, and Perplexity.</p>
+      </div>
+
+      <div class="teaser-card">
+        <div class="teaser-icon-wrapper icon-blue">🏜️</div>
+        <h2 class="teaser-title">Arizona Rooted</h2>
+        <p class="teaser-desc">Proudly serving Fort Mohave, Bullhead City, Kingman, Lake Havasu, Prescott, and surrounding communities.</p>
+      </div>
+    </div>
+
+    <!-- Authorized Access Login Section -->
+    <section class="access-portal-card" id="access-portal-card" aria-label="Authorized Access Login">
+      <div class="portal-badge">
+        <span class="portal-badge-icon">🔐</span>
+        <span>PRIVATE PREVIEW PORTAL</span>
+      </div>
+
+      <h2 class="portal-title">Authorized Access</h2>
+      <p class="portal-desc">Team preview mode active. Enter your access passcode to unlock the full website.</p>
+
+      <form id="gate-login-form" class="gate-form" onsubmit="return false;">
+        <div class="input-container">
+          <input 
+            type="password" 
+            id="gate-passcode" 
+            class="gate-input" 
+            placeholder="Enter access passcode..." 
+            autocomplete="current-password"
+            required
+            aria-label="Access passcode"
+          />
+          <button 
+            type="button" 
+            id="toggle-passcode-visibility" 
+            class="visibility-toggle" 
+            aria-label="Toggle passcode visibility"
+          >
+            <svg id="eye-icon-show" class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg id="eye-icon-hide" class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div id="gate-error-message" class="gate-error" style="display: none;" role="alert">
+          <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span>Incorrect passcode. Access restricted.</span>
+        </div>
+
+        <div id="gate-success-message" class="gate-success" style="display: none;" role="status">
+          <svg class="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <span>Passcode Verified • Unlocking 928Tech...</span>
+        </div>
+
+        <button type="submit" id="gate-submit-btn" class="gate-submit-btn">
+          <span>Unlock Full Website</span>
+          <svg class="submit-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- Emergency Contact Footer -->
+    <footer class="gate-footer">
+      <p class="gate-contact-lead">Need urgent web design or senior in-home tech assistance?</p>
+      <div class="gate-contact-links">
+        <a href="tel:928-458-8121" class="contact-pill phone-pill">
+          <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          <span>Direct Line: (928) 458-8121</span>
+        </a>
+        <a href="mailto:info@928tech.com" class="contact-pill email-pill">
+          <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+          <span>info@928tech.com</span>
+        </a>
+      </div>
+      <p class="gate-copyright">© {new Date().getFullYear()} 928Tech LLC • Fort Mohave, Arizona • All Rights Reserved</p>
+    </footer>
+  </div>
+</div>
+
+<style>
+  /* Base Container & Sticky Fullscreen Overlay */
+  .coming-soon-gate {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 999999;
+    background-color: #040914;
+    color: #f8fafc;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    justify-content: center;
+    padding: 2.5rem 1.25rem 4rem;
+    box-sizing: border-box;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .coming-soon-gate.gate-unlocking {
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+  }
+
+  /* Animated Ambient Glow Orbs */
+  .ambient-glow {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.5;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+
+  .orb-green {
+    width: 520px;
+    height: 520px;
+    background: radial-gradient(circle, rgba(11, 181, 92, 0.35) 0%, rgba(11, 181, 92, 0) 70%);
+    top: -150px;
+    left: -100px;
+  }
+
+  .orb-sunset {
+    width: 580px;
+    height: 580px;
+    background: radial-gradient(circle, rgba(206, 92, 23, 0.28) 0%, rgba(191, 10, 48, 0.2) 50%, transparent 70%);
+    top: 35%;
+    right: -150px;
+    animation-duration: 20s;
+    animation-delay: -5s;
+  }
+
+  .orb-blue {
+    width: 480px;
+    height: 480px;
+    background: radial-gradient(circle, rgba(0, 102, 255, 0.25) 0%, rgba(0, 210, 255, 0.1) 60%, transparent 70%);
+    bottom: -100px;
+    left: 20%;
+    animation-duration: 24s;
+    animation-delay: -10s;
+  }
+
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(40px, 30px) scale(1.08); }
+    100% { transform: translate(-30px, 50px) scale(0.95); }
+  }
+
+  /* Subtle Futuristic Grid Background */
+  .cyber-grid-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-image: 
+      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.8) 0%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.8) 0%, transparent 80%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* Content Wrapper */
+  .gate-wrapper {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2.25rem;
+  }
+
+  /* Brand Header Section */
+  .gate-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(13, 21, 39, 0.85);
+    border: 1px solid rgba(11, 181, 92, 0.35);
+    padding: 6px 16px;
+    border-radius: 9999px;
+    box-shadow: 0 0 20px rgba(11, 181, 92, 0.15);
+  }
+
+  .pulsing-live-dot {
+    width: 8px;
+    height: 8px;
+    background-color: #0bb55c;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #0bb55c;
+    animation: livePulse 2s infinite ease-in-out;
+  }
+
+  @keyframes livePulse {
+    0% { transform: scale(0.9); opacity: 0.8; }
+    50% { transform: scale(1.3); opacity: 1; box-shadow: 0 0 14px #0bb55c; }
+    100% { transform: scale(0.9); opacity: 0.8; }
+  }
+
+  .brand-pill-text {
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #e2e8f0;
+  }
+
+  .brand-logo-container {
+    padding: 0.5rem 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+  }
+
+  .brand-logo {
+    max-width: 240px;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+
+  .gate-headline {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(2.1rem, 5vw, 3.4rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    max-width: 780px;
+    margin: 0;
+  }
+
+  .text-gradient-saguaro {
+    background: linear-gradient(135deg, #0bb55c 0%, #10b981 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 15px rgba(11, 181, 92, 0.3));
+  }
+
+  .text-gradient-sunset {
+    background: linear-gradient(135deg, #bf0a30 0%, #ce5c17 50%, #fed700 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 15px rgba(206, 92, 23, 0.3));
+  }
+
+  .gate-subtitle {
+    font-size: clamp(1rem, 2vw, 1.15rem);
+    color: #94a3b8;
+    max-width: 680px;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* Telemetry Status Bar */
+  .telemetry-panel {
+    width: 100%;
+    background: rgba(13, 21, 39, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .telemetry-bar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+  }
+
+  .telemetry-label {
+    color: #94a3b8;
+    letter-spacing: 0.05em;
+  }
+
+  .telemetry-percent {
+    color: #0bb55c;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 10px rgba(11, 181, 92, 0.5);
+  }
+
+  .telemetry-progress-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 9999px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    position: relative;
+  }
+
+  .telemetry-progress-fill {
+    width: 98.4%;
+    height: 100%;
+    background: linear-gradient(90deg, #0bb55c 0%, #10b981 70%, #fed700 100%);
+    border-radius: 9999px;
+    box-shadow: 0 0 15px rgba(11, 181, 92, 0.6);
+    position: relative;
+  }
+
+  .telemetry-progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+    animation: shimmerProgress 2.5s infinite linear;
+  }
+
+  @keyframes shimmerProgress {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .telemetry-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(6, 10, 20, 0.6);
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    font-size: 0.8rem;
+  }
+
+  .chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .status-online { background-color: #0bb55c; box-shadow: 0 0 8px #0bb55c; }
+  .status-active { background-color: #00d2ff; box-shadow: 0 0 8px #00d2ff; }
+  .status-locked { background-color: #bf0a30; box-shadow: 0 0 8px #bf0a30; }
+  .status-standby { background-color: #fed700; box-shadow: 0 0 8px #fed700; }
+
+  .chip-name {
+    color: #94a3b8;
+    flex: 1;
+    text-align: left;
+    font-weight: 500;
+  }
+
+  .chip-val {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    color: #f8fafc;
+    font-size: 0.75rem;
+  }
+
+  /* Teaser Cards Grid */
+  .teaser-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+    width: 100%;
+  }
+
+  .teaser-card {
+    background: rgba(13, 21, 39, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 1.5rem;
+    text-align: left;
+    backdrop-filter: blur(12px);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .teaser-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(11, 181, 92, 0.3);
+    box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6), 0 0 20px rgba(11, 181, 92, 0.1);
+  }
+
+  .teaser-icon-wrapper {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .icon-green {
+    background: rgba(11, 181, 92, 0.12);
+    border: 1px solid rgba(11, 181, 92, 0.3);
+  }
+
+  .icon-sunset {
+    background: rgba(206, 92, 23, 0.12);
+    border: 1px solid rgba(206, 92, 23, 0.3);
+  }
+
+  .icon-blue {
+    background: rgba(0, 102, 255, 0.12);
+    border: 1px solid rgba(0, 102, 255, 0.3);
+  }
+
+  .teaser-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 0.5rem;
+  }
+
+  .teaser-desc {
+    font-size: 0.9rem;
+    color: #94a3b8;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  /* Authorized Access Portal Card */
+  .access-portal-card {
+    width: 100%;
+    max-width: 520px;
+    background: rgba(13, 21, 39, 0.9);
+    border: 2px solid rgba(11, 181, 92, 0.35);
+    border-radius: 20px;
+    padding: 2.25rem 2rem;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(11, 181, 92, 0.15);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+  }
+
+  .access-portal-card.shake {
+    animation: portalShake 0.45s ease-in-out;
+    border-color: #bf0a30 !important;
+    box-shadow: 0 0 40px rgba(191, 10, 48, 0.4) !important;
+  }
+
+  .access-portal-card.unlocked-pulse {
+    border-color: #0bb55c !important;
+    box-shadow: 0 0 50px rgba(11, 181, 92, 0.6) !important;
+  }
+
+  @keyframes portalShake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+
+  .portal-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(11, 181, 92, 0.1);
+    color: #0bb55c;
+    border: 1px solid rgba(11, 181, 92, 0.25);
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.75rem;
+  }
+
+  .portal-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 0.4rem;
+  }
+
+  .portal-desc {
+    font-size: 0.9rem;
+    color: #94a3b8;
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+  }
+
+  .gate-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .input-container {
+    position: relative;
+    width: 100%;
+  }
+
+  .gate-input {
+    width: 100%;
+    padding: 0.95rem 3rem 0.95rem 1.15rem;
+    background: rgba(4, 9, 20, 0.8);
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    color: #ffffff;
+    font-size: 1rem;
+    font-family: inherit;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+    letter-spacing: 0.05em;
+  }
+
+  .gate-input:focus {
+    outline: none;
+    border-color: #0bb55c;
+    background: rgba(4, 9, 20, 0.95);
+    box-shadow: 0 0 0 3px rgba(11, 181, 92, 0.25), 0 0 20px rgba(11, 181, 92, 0.2);
+  }
+
+  .visibility-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease;
+  }
+
+  .visibility-toggle:hover {
+    color: #ffffff;
+  }
+
+  .eye-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .gate-error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0.75rem 1rem;
+    background: rgba(191, 10, 48, 0.15);
+    border: 1px solid rgba(191, 10, 48, 0.4);
+    border-radius: 8px;
+    color: #ff8c9f;
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+
+  .error-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .gate-success {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0.75rem 1rem;
+    background: rgba(11, 181, 92, 0.18);
+    border: 1px solid rgba(11, 181, 92, 0.45);
+    border-radius: 8px;
+    color: #4ade80;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .success-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .gate-submit-btn {
+    width: 100%;
+    padding: 0.95rem 1.5rem;
+    background: linear-gradient(135deg, #0bb55c 0%, #10b981 100%);
+    border: none;
+    border-radius: 12px;
+    color: #040914;
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 4px 20px rgba(11, 181, 92, 0.35);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .gate-submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(11, 181, 92, 0.5);
+    filter: brightness(1.08);
+  }
+
+  .gate-submit-btn:active {
+    transform: translateY(0);
+  }
+
+  .submit-arrow {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.2s ease;
+  }
+
+  .gate-submit-btn:hover .submit-arrow {
+    transform: translateX(4px);
+  }
+
+  /* Emergency Contact & Footer */
+  .gate-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .gate-contact-lead {
+    font-size: 0.95rem;
+    color: #94a3b8;
+    margin: 0;
+  }
+
+  .gate-contact-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .contact-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.65rem 1.25rem;
+    border-radius: 9999px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .phone-pill {
+    background: rgba(11, 181, 92, 0.1);
+    color: #0bb55c;
+    border: 1px solid rgba(11, 181, 92, 0.3);
+  }
+
+  .phone-pill:hover {
+    background: rgba(11, 181, 92, 0.2);
+    border-color: #0bb55c;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(11, 181, 92, 0.25);
+  }
+
+  .email-pill {
+    background: rgba(255, 255, 255, 0.05);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .email-pill:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.25);
+    transform: translateY(-2px);
+  }
+
+  .pill-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .gate-copyright {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin-top: 0.5rem;
+  }
+
+  /* Responsive Adjustments */
+  @media (max-width: 640px) {
+    .coming-soon-gate {
+      padding: 1.5rem 1rem 3rem;
+    }
+    .access-portal-card {
+      padding: 1.5rem 1.25rem;
+    }
+    .telemetry-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
+
+<script>
+  // Script handling the Coming Soon passcode authorization and unlock sequence
+  document.addEventListener('DOMContentLoaded', () => {
+    const gate = document.getElementById('coming-soon-gate');
+    const form = document.getElementById('gate-login-form');
+    const input = document.getElementById('gate-passcode') as HTMLInputElement;
+    const submitBtn = document.getElementById('gate-submit-btn');
+    const card = document.getElementById('access-portal-card');
+    const errorMsg = document.getElementById('gate-error-message');
+    const successMsg = document.getElementById('gate-success-message');
+    const toggleBtn = document.getElementById('toggle-passcode-visibility');
+    const eyeShow = document.getElementById('eye-icon-show');
+    const eyeHide = document.getElementById('eye-icon-hide');
+
+    // Toggle password visibility
+    if (toggleBtn && input && eyeShow && eyeHide) {
+      toggleBtn.addEventListener('click', () => {
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        eyeShow.style.display = isPassword ? 'none' : 'block';
+        eyeHide.style.display = isPassword ? 'block' : 'none';
+        input.focus();
+      });
+    }
+
+    // Passcode validation logic
+    const validateAndUnlock = () => {
+      if (!input || !card) return;
+      const val = input.value.trim();
+
+      if (val === 'Urbnized2014!') {
+        // Correct passcode
+        if (errorMsg) errorMsg.style.display = 'none';
+        if (successMsg) successMsg.style.display = 'flex';
+        card.classList.remove('shake');
+        card.classList.add('unlocked-pulse');
+
+        // Store unlocked state persistently in localStorage
+        try {
+          localStorage.setItem('site_access_unlocked', 'true');
+        } catch (e) {
+          console.warn('Storage unavailable', e);
+        }
+
+        // Animate out the gate and remove lock class from HTML
+        setTimeout(() => {
+          if (gate) {
+            gate.classList.add('gate-unlocking');
+          }
+          setTimeout(() => {
+            document.documentElement.classList.remove('site-locked');
+            if (gate) {
+              gate.style.display = 'none';
+            }
+          }, 350);
+        }, 600);
+      } else {
+        // Incorrect passcode
+        if (successMsg) successMsg.style.display = 'none';
+        if (errorMsg) errorMsg.style.display = 'flex';
+        card.classList.remove('shake');
+        // Trigger reflow to replay shake animation
+        void card.offsetWidth;
+        card.classList.add('shake');
+        input.value = '';
+        input.focus();
+      }
+    };
+
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        validateAndUnlock();
+      });
+    }
+
+    if (submitBtn) {
+      submitBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        validateAndUnlock();
+      });
+    }
+  });
+</script>

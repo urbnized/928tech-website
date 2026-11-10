@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import ComingSoonGate from '../components/ComingSoonGate.astro';
 
 interface Props {
   title: string;
@@ -97,8 +98,40 @@ const localBusinessSchema = {
     
     <!-- Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(localBusinessSchema)} />
+
+    <!-- Site Lockdown Zero-FOUC Guard -->
+    <script is:inline>
+      try {
+        if (localStorage.getItem('site_access_unlocked') !== 'true') {
+          document.documentElement.classList.add('site-locked');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('site-locked');
+      }
+    </script>
+    <style is:inline>
+      html.site-locked {
+        overflow: hidden !important;
+        height: 100% !important;
+      }
+      html.site-locked body {
+        overflow: hidden !important;
+        height: 100% !important;
+        position: fixed !important;
+        width: 100% !important;
+      }
+      html.site-locked body > :not(#coming-soon-gate) {
+        display: none !important;
+      }
+      html:not(.site-locked) #coming-soon-gate {
+        display: none !important;
+      }
+    </style>
   </head>
   <body>
+    <!-- Flashy Coming Soon Lockdown Gate -->
+    <ComingSoonGate />
+
     <!-- AI Visual Edit Status Bar -->
     <div class="admin-visual-bar" id="admin-bar" aria-live="polite">
       <div class="admin-status-indicator">
@@ -106,7 +139,10 @@ const localBusinessSchema = {
         <span class="admin-status-msg">AI Visual Edit Mode Active</span>
         <span class="admin-status-help">(Click any highlighted element to compile edits)</span>
       </div>
-      <button type="button" class="admin-exit-btn" id="exit-admin-btn">Exit Edit Mode</button>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <button type="button" class="admin-lock-btn" id="lock-site-btn">🔒 Re-Lock Site</button>
+        <button type="button" class="admin-exit-btn" id="exit-admin-btn">Exit Edit Mode</button>
+      </div>
     </div>
 
     <!-- Accessibility Skip Link -->
@@ -170,7 +206,8 @@ const localBusinessSchema = {
       </div>
     </div>
 
-    <!-- Floating Key Button -->
+    <!-- Floating Key & Re-Lock Buttons -->
+    <button type="button" class="site-lock-trigger" id="quick-lock-btn" title="Re-lock Website (Coming Soon Mode)" aria-label="Re-lock Website">🔒</button>
     <button type="button" class="admin-key-trigger" id="admin-key-trigger" aria-label="Open Admin Visual Login">🔑</button>
 
     <!-- Custom Scroll Hover Highlight Logic -->
@@ -224,8 +261,8 @@ const localBusinessSchema = {
           elements.forEach(el => {
             const tag = el.tagName.toLowerCase();
 
-            // Lock out all admin/editor-related elements from being selected or editable
-            if (el.closest('#admin-bar, #admin-login-modal, #ai-edit-drawer, #admin-key-trigger') !== null) {
+            // Lock out all admin/editor-related elements and coming-soon gate from being selected or editable
+            if (el.closest('#coming-soon-gate, #admin-bar, #admin-login-modal, #ai-edit-drawer, #admin-key-trigger') !== null) {
               return;
             }
 
@@ -482,6 +519,28 @@ const localBusinessSchema = {
 
         if (exitAdmin) {
           exitAdmin.addEventListener('click', deactivateEditMode);
+        }
+
+        // Re-lock website controls
+        const lockSite = () => {
+          try {
+            localStorage.removeItem('site_access_unlocked');
+          } catch (e) {}
+          window.location.reload();
+        };
+
+        const lockBtn = document.getElementById('lock-site-btn');
+        if (lockBtn) {
+          lockBtn.addEventListener('click', lockSite);
+        }
+
+        const quickLock = document.getElementById('quick-lock-btn');
+        if (quickLock) {
+          quickLock.addEventListener('click', () => {
+            if (confirm('Re-lock website and return to the Coming Soon screen?')) {
+              lockSite();
+            }
+          });
         }
 
         // Element Selection Handler
