@@ -10,7 +10,7 @@ const currentYear = new Date().getFullYear();
       <!-- Brand Segment -->
       <div class="footer-brand-col">
         <a href="/" class="footer-logo-link" aria-label="928Tech Home">
-          <span class="brand-text">928<span class="tech-text">TECH</span></span>
+          <img src="/logo.png" alt="928Tech Logo" class="footer-logo-img" width="180" height="90" />
         </a>
         <p class="brand-description">
           Building high-performance, conversion-optimized custom websites and local search authority (Google &amp; Maps SEO) for Arizona small businesses.
@@ -138,16 +138,11 @@ const currentYear = new Date().getFullYear();
   .footer-logo-link {
     display: inline-block;
   }
-  .brand-text {
-    font-family: var(--font-family-heading);
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: var(--color-accent-green);
-    letter-spacing: -1px;
-  }
-  .tech-text {
-    color: var(--color-text-primary);
-    font-weight: 800;
+  .footer-logo-img {
+    height: 68px;
+    width: auto;
+    object-fit: contain;
+    display: block;
   }
   .brand-description {
     font-size: 0.95rem;
