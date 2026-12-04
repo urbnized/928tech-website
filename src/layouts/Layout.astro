@@ -120,8 +120,12 @@ const localBusinessSchema = {
         position: fixed !important;
         width: 100% !important;
       }
-      html.site-locked body > :not(#coming-soon-gate) {
+      html.site-locked body > :not(#coming-soon-gate):not(#admin-bar):not(#admin-login-modal):not(#ai-edit-drawer):not(#admin-key-trigger):not(#admin-tooltip) {
         display: none !important;
+      }
+      html.site-locked body.admin-edit-active #coming-soon-gate {
+        top: 48px !important;
+        height: calc(100vh - 48px) !important;
       }
       html:not(.site-locked) #coming-soon-gate {
         display: none !important;
@@ -261,8 +265,8 @@ const localBusinessSchema = {
           elements.forEach(el => {
             const tag = el.tagName.toLowerCase();
 
-            // Lock out all admin/editor-related elements and coming-soon gate from being selected or editable
-            if (el.closest('#coming-soon-gate, #admin-bar, #admin-login-modal, #ai-edit-drawer, #admin-key-trigger') !== null) {
+            // Lock out all admin/editor-related elements from being selected or editable
+            if (el.closest('#admin-bar, #admin-login-modal, #ai-edit-drawer, #admin-key-trigger, #quick-lock-btn') !== null) {
               return;
             }
 
@@ -365,7 +369,7 @@ const localBusinessSchema = {
 
               // Find closest section name or container to create a unique path
               let containerName = 'Page';
-              const closestSection = el.closest('section, header, footer, form, .card-glass, .direct-contact-cards');
+              const closestSection = el.closest('section, header, footer, form, .card-glass, .direct-contact-cards, .teaser-card, #coming-soon-gate');
               if (closestSection) {
                 if (closestSection.id) {
                   containerName = closestSection.id;
@@ -388,7 +392,7 @@ const localBusinessSchema = {
         // Create Global Floating Hover Tooltip dynamically in JS to fully support self-closing tags (img, inputs)
         const tooltip = document.createElement('div');
         tooltip.id = 'admin-tooltip';
-        tooltip.style.position = 'absolute';
+        tooltip.style.position = 'fixed';
         tooltip.style.display = 'none';
         tooltip.style.background = 'var(--color-accent-green)';
         tooltip.style.color = 'var(--color-bg-base)';
@@ -412,16 +416,14 @@ const localBusinessSchema = {
           const editable = e.target.closest('[data-editable="true"]');
           if (editable) {
             const rect = editable.getBoundingClientRect();
-            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-            const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
             
             tooltip.textContent = '✏️ ' + (editable.getAttribute('data-label') || 'Edit Element');
             tooltip.style.display = 'block';
             tooltip.style.opacity = '1';
             
             const tooltipRect = tooltip.getBoundingClientRect();
-            tooltip.style.left = `${rect.left + scrollLeft}px`;
-            tooltip.style.top = `${rect.top + scrollTop - tooltipRect.height - 6}px`;
+            tooltip.style.left = `${Math.max(8, rect.left)}px`;
+            tooltip.style.top = `${Math.max(8, rect.top - tooltipRect.height - 6)}px`;
           }
         });
 
@@ -543,7 +545,7 @@ const localBusinessSchema = {
           });
         }
 
-        // Element Selection Handler
+        // Element Selection Handler (capture phase so edit mode intercepts interactive gate/form buttons)
         document.addEventListener('click', (e) => {
           if (!document.body.classList.contains('admin-edit-active')) return;
 
@@ -596,7 +598,7 @@ const localBusinessSchema = {
             updatePrompt();
             if (drawerInput) drawerInput.focus();
           }
-        });
+        }, true);
 
         if (closeDrawer && drawer) {
           closeDrawer.addEventListener('click', () => {
@@ -632,9 +634,10 @@ const localBusinessSchema = {
 
           const pagePath = window.location.pathname;
           
-          // Map URL subpaths to actual Astro files
+          // Map URL subpaths (or Coming Soon Gate) to actual Astro files
           let pageFile = 'src/pages/index.astro';
-          if (pagePath.includes('/about')) pageFile = 'src/pages/about.astro';
+          if (selectedElement.closest('#coming-soon-gate') !== null) pageFile = 'src/components/ComingSoonGate.astro';
+          else if (pagePath.includes('/about')) pageFile = 'src/pages/about.astro';
           else if (pagePath.includes('/pricing')) pageFile = 'src/pages/pricing.astro';
           else if (pagePath.includes('/portfolio')) pageFile = 'src/pages/portfolio.astro';
           else if (pagePath.includes('/contact')) pageFile = 'src/pages/contact.astro';
@@ -645,6 +648,7 @@ const localBusinessSchema = {
           else if (pagePath.includes('/services/tech-help')) pageFile = 'src/pages/services/tech-help.astro';
           else if (pagePath.includes('/privacy')) pageFile = 'src/pages/privacy.astro';
           else if (pagePath.includes('/terms')) pageFile = 'src/pages/terms.astro';
+          else if (pagePath.includes('/admin/qr')) pageFile = 'src/pages/admin/qr.astro';
           
           const editRequest = drawerInput ? drawerInput.value.trim() : '';
           

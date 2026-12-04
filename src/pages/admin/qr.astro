@@ -1,0 +1,1322 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Layout
+  title="QR Code Studio & Analytics | 928Tech Admin"
+  description="Secure internal QR code generator, campaign manager, and scan analytics for 928Tech."
+>
+  <Header slot="header" />
+
+  <section class="qr-admin-section">
+    <div class="container">
+      <!-- Auth Gate -->
+      <div id="qr-auth-gate" class="card-glass qr-auth-card">
+        <div class="qr-auth-badge">🔐 RESTRICTED ADMIN TOOL</div>
+        <h1 class="qr-auth-title">QR Code <span class="text-gradient-green">Studio &amp; Analytics</span></h1>
+        <p class="qr-auth-desc">
+          Enter your admin passcode to create trackable QR codes, organize campaigns by project or promotion, and view scan analytics.
+        </p>
+        <form id="qr-auth-form" class="qr-auth-form">
+          <input
+            type="password"
+            id="qr-auth-passcode"
+            class="form-control"
+            placeholder="Enter admin passcode..."
+            autocomplete="current-password"
+            required
+          />
+          <div id="qr-auth-error" class="qr-alert error" style="display: none;">
+            Incorrect passcode. Please try again.
+          </div>
+          <button type="submit" class="btn btn-primary btn-full" id="qr-auth-submit">
+            Unlock QR Studio
+          </button>
+        </form>
+      </div>
+
+      <!-- Main Dashboard (Hidden until authenticated) -->
+      <div id="qr-dashboard" style="display: none;">
+        <div class="qr-topbar">
+          <div>
+            <div class="qr-pill">⚡ 928TECH INTERNAL • EDGE QR ENGINE</div>
+            <h1 class="qr-page-title">QR Code <span class="text-gradient-green">Manager</span> &amp; <span class="text-gradient-sunset">Analytics</span></h1>
+          </div>
+          <div class="qr-topbar-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="qr-refresh-btn">↻ Refresh Data</button>
+            <button type="button" class="btn btn-outline btn-sm" id="qr-logout-btn">🔒 Lock Studio</button>
+          </div>
+        </div>
+
+        <div id="qr-backend-warning" class="qr-alert warning" style="display: none;">
+          <strong>Local Static Mode:</strong> The Cloudflare Worker/D1 API (<code>/api/qr/*</code>) is not active on this server. You can still generate and download QR codes locally, or run <code>npx wrangler dev</code> / deploy to Cloudflare Workers for persistent management &amp; scan analytics.
+        </div>
+
+        <!-- KPI Summary Row -->
+        <div class="qr-kpi-grid">
+          <div class="card-glass qr-kpi-card">
+            <span class="kpi-label">Total Scans</span>
+            <strong class="kpi-value text-gradient-green" id="kpi-total-scans">0</strong>
+            <span class="kpi-sub">All tracked QR redirects</span>
+          </div>
+          <div class="card-glass qr-kpi-card">
+            <span class="kpi-label">Active QR Codes</span>
+            <strong class="kpi-value" id="kpi-active-codes">0</strong>
+            <span class="kpi-sub" id="kpi-total-codes-sub">0 total created</span>
+          </div>
+          <div class="card-glass qr-kpi-card">
+            <span class="kpi-label">Projects</span>
+            <strong class="kpi-value text-gradient-sunset" id="kpi-projects">0</strong>
+            <span class="kpi-sub" id="kpi-promotions-sub">0 promotions</span>
+          </div>
+          <div class="card-glass qr-kpi-card">
+            <span class="kpi-label">Top Performer</span>
+            <strong class="kpi-value kpi-top-name" id="kpi-top-code">—</strong>
+            <span class="kpi-sub" id="kpi-top-scans">0 scans</span>
+          </div>
+        </div>
+
+        <!-- Studio Grid: Generator + Live Preview -->
+        <div class="qr-studio-grid">
+          <div class="card-glass qr-creator-card">
+            <div class="card-header-row">
+              <h2 class="section-heading" id="creator-heading">Create Trackable QR Code</h2>
+              <button type="button" class="btn btn-secondary btn-xs" id="cancel-edit-btn" style="display: none;">Cancel Edit</button>
+            </div>
+
+            <form id="qr-create-form" class="qr-form">
+              <input type="hidden" id="edit-qr-id" value="" />
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="qr-label" class="form-label">QR Label / Name *</label>
+                  <input type="text" id="qr-label" class="form-control" placeholder="e.g., Fall Flyer - Pricing" required />
+                </div>
+                <div class="form-group">
+                  <label for="qr-slug" class="form-label">Short Link Slug (<code>/q/...</code>)</label>
+                  <input type="text" id="qr-slug" class="form-control" placeholder="auto-generated-from-label" />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="qr-project" class="form-label">Project *</label>
+                  <input type="text" id="qr-project" list="project-suggestions" class="form-control" placeholder="e.g., 928Tech Launch" value="General" required />
+                  <datalist id="project-suggestions">
+                    <option value="928Tech Launch" />
+                    <option value="Mohave Print Ads" />
+                    <option value="Senior Tech Help" />
+                    <option value="Client Demos" />
+                  </datalist>
+                </div>
+                <div class="form-group">
+                  <label for="qr-promotion" class="form-label">Promotion / Placement</label>
+                  <input type="text" id="qr-promotion" list="promo-suggestions" class="form-control" placeholder="e.g., Door Hanger, Business Card" />
+                  <datalist id="promo-suggestions">
+                    <option value="Business Card" />
+                    <option value="Door Hanger" />
+                    <option value="Flyer" />
+                    <option value="Vehicle Decal" />
+                    <option value="Chamber Event" />
+                  </datalist>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="qr-page-preset" class="form-label">Quick Page Link</label>
+                  <select id="qr-page-preset" class="form-control">
+                    <option value="">-- Choose a site page or enter custom --</option>
+                    <option value="/">Home Page (/)</option>
+                    <option value="/pricing">Pricing &amp; Calculator (/pricing)</option>
+                    <option value="/contact">Contact / Free Quote (/contact)</option>
+                    <option value="/portfolio">Portfolio (/portfolio)</option>
+                    <option value="/about">About 928Tech (/about)</option>
+                    <option value="/services/web-design">Web Design (/services/web-design)</option>
+                    <option value="/services/seo-aeo-geo">SEO / AEO / GEO (/services/seo-aeo-geo)</option>
+                    <option value="/services/hosting">Edge Hosting (/services/hosting)</option>
+                    <option value="/services/tech-help">Senior Tech Help (/services/tech-help)</option>
+                    <option value="/blog">Blog (/blog)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="qr-target-url" class="form-label">Target URL *</label>
+                  <input type="text" id="qr-target-url" class="form-control" placeholder="/pricing or https://928tech.com/..." value="/" required />
+                </div>
+              </div>
+
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label for="qr-utm-source" class="form-label">UTM Source</label>
+                  <input type="text" id="qr-utm-source" class="form-control" value="qr" />
+                </div>
+                <div class="form-group">
+                  <label for="qr-utm-medium" class="form-label">UTM Medium</label>
+                  <input type="text" id="qr-utm-medium" class="form-control" value="print" />
+                </div>
+                <div class="form-group">
+                  <label for="qr-utm-campaign" class="form-label">UTM Campaign</label>
+                  <input type="text" id="qr-utm-campaign" class="form-control" placeholder="fall-2026" />
+                </div>
+              </div>
+
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label for="qr-fg-color" class="form-label">QR Foreground</label>
+                  <div class="color-input-wrap">
+                    <input type="color" id="qr-fg-color" value="#040914" />
+                    <span id="qr-fg-hex">#040914</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="qr-bg-color" class="form-label">QR Background</label>
+                  <div class="color-input-wrap">
+                    <input type="color" id="qr-bg-color" value="#ffffff" />
+                    <span id="qr-bg-hex">#ffffff</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Color Presets</label>
+                  <div class="preset-btns">
+                    <button type="button" class="preset-chip" data-fg="#040914" data-bg="#ffffff">Print B&amp;W</button>
+                    <button type="button" class="preset-chip" data-fg="#0bb55c" data-bg="#040914">928 Dark</button>
+                    <button type="button" class="preset-chip" data-fg="#0f172a" data-bg="#f8fafc">Slate</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="qr-form-status" class="qr-alert" style="display: none;"></div>
+
+              <button type="submit" class="btn btn-sunset btn-full" id="qr-save-btn">
+                Save &amp; Generate Trackable QR Code
+              </button>
+            </form>
+          </div>
+
+          <!-- Live Preview Card -->
+          <div class="card-glass qr-preview-card">
+            <h2 class="section-heading">Live Print Preview</h2>
+            <div class="qr-preview-box" id="qr-live-preview">
+              <!-- SVG rendered here -->
+            </div>
+            <div class="qr-preview-meta">
+              <div class="preview-url-box">
+                <span class="meta-label">Tracked Short Link:</span>
+                <code id="preview-short-url">https://928tech.com/q/preview</code>
+                <button type="button" class="btn btn-secondary btn-xs" id="copy-preview-url-btn">Copy</button>
+              </div>
+              <div class="preview-download-row">
+                <button type="button" class="btn btn-primary btn-sm" id="download-preview-svg">⬇ Download SVG (Vector)</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="download-preview-png">⬇ Download PNG (1024px)</button>
+              </div>
+              <p class="preview-tip">
+                <strong>Pro Tip:</strong> Use <strong>SVG</strong> for flyers, signs, and Canva/Illustrator prints so it stays razor-sharp at any size.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Management & Filter Section -->
+        <div class="card-glass qr-manager-card">
+          <div class="manager-header">
+            <h2 class="section-heading">QR Code Library</h2>
+            <div class="filter-bar">
+              <input type="search" id="filter-search" class="form-control filter-input" placeholder="Search label, slug, URL..." />
+              <select id="filter-project" class="form-control filter-select">
+                <option value="">All Projects</option>
+              </select>
+              <select id="filter-promotion" class="form-control filter-select">
+                <option value="">All Promotions</option>
+              </select>
+              <select id="filter-page" class="form-control filter-select">
+                <option value="">All Page Links</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="qr-table-wrap">
+            <table class="qr-table">
+              <thead>
+                <tr>
+                  <th>QR</th>
+                  <th>Label &amp; Short Link</th>
+                  <th>Project / Promotion</th>
+                  <th>Target Page</th>
+                  <th>Scans</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="qr-table-body">
+                <tr>
+                  <td colspan="7" class="empty-state">No QR codes yet. Create your first trackable QR code above!</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Analytics Section -->
+        <div class="qr-analytics-grid">
+          <div class="card-glass analytics-card">
+            <div class="card-header-row">
+              <h2 class="section-heading" id="analytics-chart-title">14-Day Scan Activity (All Codes)</h2>
+              <button type="button" class="btn btn-secondary btn-xs" id="reset-analytics-scope" style="display: none;">Show All Codes</button>
+            </div>
+            <div id="daily-scans-chart" class="bar-chart"></div>
+          </div>
+
+          <div class="card-glass analytics-card">
+            <h2 class="section-heading">Device &amp; Location Breakdown</h2>
+            <div class="breakdown-cols">
+              <div>
+                <h3 class="sub-heading">Devices</h3>
+                <ul id="device-breakdown-list" class="stat-list"></ul>
+              </div>
+              <div>
+                <h3 class="sub-heading">Top Locations</h3>
+                <ul id="location-breakdown-list" class="stat-list"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Scans Log -->
+        <div class="card-glass qr-recent-card">
+          <h2 class="section-heading">Recent Scan Activity</h2>
+          <div class="qr-table-wrap">
+            <table class="qr-table compact">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>QR Code</th>
+                  <th>Project</th>
+                  <th>Location</th>
+                  <th>Device / OS / Browser</th>
+                </tr>
+              </thead>
+              <tbody id="recent-scans-body">
+                <tr>
+                  <td colspan="5" class="empty-state">No scans recorded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</Layout>
+
+<head>
+  <meta name="robots" content="noindex, nofollow" />
+</head>
+
+<style>
+  .qr-admin-section {
+    padding: 7.5rem 0 5rem;
+    min-height: 85vh;
+  }
+
+  .qr-auth-card {
+    max-width: 480px;
+    margin: 3rem auto;
+    padding: 2.5rem 2rem;
+    text-align: center;
+  }
+  .qr-auth-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--color-accent-green);
+    background: rgba(11, 181, 92, 0.12);
+    border: 1px solid rgba(11, 181, 92, 0.3);
+    padding: 4px 12px;
+    border-radius: 9999px;
+    margin-bottom: 1rem;
+  }
+  .qr-auth-title {
+    font-size: 1.9rem;
+    margin-bottom: 0.75rem;
+  }
+  .qr-auth-desc {
+    color: var(--color-text-secondary);
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+  }
+  .qr-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .qr-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .qr-pill {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--color-accent-green);
+    margin-bottom: 0.35rem;
+  }
+  .qr-page-title {
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    margin: 0;
+  }
+  .qr-topbar-actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+  }
+  .btn-xs {
+    min-height: 30px;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .qr-alert {
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    margin-bottom: 1.25rem;
+  }
+  .qr-alert.error {
+    background: rgba(191, 10, 48, 0.15);
+    border: 1px solid rgba(191, 10, 48, 0.45);
+    color: #ff8c9f;
+  }
+  .qr-alert.success {
+    background: rgba(11, 181, 92, 0.15);
+    border: 1px solid rgba(11, 181, 92, 0.45);
+    color: #4ade80;
+  }
+  .qr-alert.warning {
+    background: rgba(254, 215, 0, 0.1);
+    border: 1px solid rgba(254, 215, 0, 0.35);
+    color: #fde047;
+  }
+
+  .qr-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .qr-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1.25rem;
+  }
+  .kpi-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+    font-weight: 700;
+  }
+  .kpi-value {
+    font-family: var(--font-family-heading);
+    font-size: 2rem;
+    line-height: 1.1;
+  }
+  .kpi-top-name {
+    font-size: 1.2rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kpi-sub {
+    font-size: 0.82rem;
+    color: var(--color-text-secondary);
+  }
+
+  .qr-studio-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (min-width: 960px) {
+    .qr-studio-grid {
+      grid-template-columns: 1.45fr 1fr;
+    }
+  }
+
+  .section-heading {
+    font-size: 1.25rem;
+    margin: 0 0 1rem;
+  }
+  .sub-heading {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+    margin-bottom: 0.6rem;
+  }
+  .card-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .card-header-row .section-heading {
+    margin-bottom: 0;
+  }
+
+  .qr-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+  .form-row-3 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+  @media (min-width: 640px) {
+    .form-row-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+    .form-row-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .color-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: rgba(4, 9, 20, 0.7);
+    border: var(--border-glow);
+    border-radius: var(--radius-sm);
+    padding: 0.45rem 0.75rem;
+  }
+  .color-input-wrap input[type="color"] {
+    width: 32px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .preset-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .preset-chip {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--color-text-primary);
+    border-radius: var(--radius-sm);
+    padding: 0.4rem 0.6rem;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .preset-chip:hover {
+    border-color: var(--color-accent-green);
+  }
+
+  .qr-preview-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .qr-preview-box {
+    width: 240px;
+    height: 240px;
+    padding: 14px;
+    background: #ffffff;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    margin-bottom: 1.25rem;
+  }
+  .qr-preview-box :global(svg) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .qr-preview-meta {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .preview-url-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: rgba(4, 9, 20, 0.65);
+    border: var(--border-glow);
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+  }
+  .meta-label {
+    color: var(--color-text-muted);
+  }
+  .preview-download-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+  }
+  .preview-tip {
+    font-size: 0.82rem;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .qr-manager-card {
+    margin-bottom: 1.5rem;
+  }
+  .manager-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .manager-header .section-heading {
+    margin-bottom: 0;
+  }
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .filter-input {
+    min-width: 200px;
+    max-width: 240px;
+  }
+  .filter-select {
+    width: auto;
+    min-width: 145px;
+  }
+
+  .qr-table-wrap {
+    overflow-x: auto;
+  }
+  .qr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .qr-table th,
+  .qr-table td {
+    text-align: left;
+    padding: 0.85rem 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    vertical-align: middle;
+  }
+  .qr-table th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+  }
+  .qr-table.compact td,
+  .qr-table.compact th {
+    padding: 0.6rem 0.75rem;
+    font-size: 0.84rem;
+  }
+  .empty-state {
+    text-align: center !important;
+    color: var(--color-text-muted);
+    padding: 2rem 1rem !important;
+  }
+
+  :global(.qr-thumb) {
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+    padding: 3px;
+  }
+  :global(.qr-thumb svg) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  :global(.badge-project) {
+    display: inline-block;
+    background: rgba(11, 181, 92, 0.14);
+    color: #4ade80;
+    border: 1px solid rgba(11, 181, 92, 0.3);
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  :global(.badge-promo) {
+    display: inline-block;
+    background: rgba(206, 92, 23, 0.16);
+    color: #fdba74;
+    border: 1px solid rgba(206, 92, 23, 0.35);
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    margin-top: 4px;
+  }
+  :global(.status-pill) {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+  }
+  :global(.status-pill.active) {
+    background: rgba(11, 181, 92, 0.2);
+    color: #4ade80;
+  }
+  :global(.status-pill.paused) {
+    background: rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
+  }
+  :global(.row-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  :global(.mini-btn) {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--color-text-primary);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  :global(.mini-btn:hover) {
+    border-color: var(--color-accent-green);
+  }
+  :global(.mini-btn.danger:hover) {
+    border-color: #ef4444;
+    color: #fca5a5;
+  }
+
+  .qr-analytics-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (min-width: 900px) {
+    .qr-analytics-grid {
+      grid-template-columns: 1.3fr 1fr;
+    }
+  }
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 170px;
+    padding-top: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  :global(.bar-col) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    gap: 4px;
+  }
+  :global(.bar-fill) {
+    width: 100%;
+    max-width: 28px;
+    background: linear-gradient(180deg, #0bb55c 0%, #10b981 100%);
+    border-radius: 4px 4px 0 0;
+    min-height: 3px;
+    transition: height 0.25s ease;
+  }
+  :global(.bar-count) {
+    font-size: 0.7rem;
+    color: var(--color-text-secondary);
+  }
+  :global(.bar-day) {
+    font-size: 0.65rem;
+    color: var(--color-text-muted);
+  }
+
+  .breakdown-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+  .stat-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  :global(.stat-list li) {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.86rem;
+    padding: 0.4rem 0.6rem;
+    background: rgba(4, 9, 20, 0.5);
+    border-radius: 6px;
+  }
+</style>
+
+<script>
+  import QRCode from 'qrcode';
+
+  interface QrCodeItem {
+    id: string;
+    slug: string;
+    label: string;
+    project: string;
+    promotion: string;
+    target_url: string;
+    utm_source: string;
+    utm_medium: string;
+    utm_campaign: string;
+    fg_color: string;
+    bg_color: string;
+    is_active: number;
+    scan_count: number;
+    last_scanned_at: string | null;
+    created_at: string;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const authGate = document.getElementById('qr-auth-gate')!;
+    const authForm = document.getElementById('qr-auth-form') as HTMLFormElement;
+    const authInput = document.getElementById('qr-auth-passcode') as HTMLInputElement;
+    const authError = document.getElementById('qr-auth-error')!;
+    const dashboard = document.getElementById('qr-dashboard')!;
+    const backendWarning = document.getElementById('qr-backend-warning')!;
+
+    const labelInput = document.getElementById('qr-label') as HTMLInputElement;
+    const slugInput = document.getElementById('qr-slug') as HTMLInputElement;
+    const projectInput = document.getElementById('qr-project') as HTMLInputElement;
+    const promoInput = document.getElementById('qr-promotion') as HTMLInputElement;
+    const pagePreset = document.getElementById('qr-page-preset') as HTMLSelectElement;
+    const targetUrlInput = document.getElementById('qr-target-url') as HTMLInputElement;
+    const utmSourceInput = document.getElementById('qr-utm-source') as HTMLInputElement;
+    const utmMediumInput = document.getElementById('qr-utm-medium') as HTMLInputElement;
+    const utmCampaignInput = document.getElementById('qr-utm-campaign') as HTMLInputElement;
+    const fgColorInput = document.getElementById('qr-fg-color') as HTMLInputElement;
+    const bgColorInput = document.getElementById('qr-bg-color') as HTMLInputElement;
+    const fgHex = document.getElementById('qr-fg-hex')!;
+    const bgHex = document.getElementById('qr-bg-hex')!;
+    const editIdInput = document.getElementById('edit-qr-id') as HTMLInputElement;
+    const creatorHeading = document.getElementById('creator-heading')!;
+    const cancelEditBtn = document.getElementById('cancel-edit-btn')!;
+    const saveBtn = document.getElementById('qr-save-btn')!;
+    const formStatus = document.getElementById('qr-form-status')!;
+
+    const previewBox = document.getElementById('qr-live-preview')!;
+    const previewShortUrl = document.getElementById('preview-short-url')!;
+
+    const filterSearch = document.getElementById('filter-search') as HTMLInputElement;
+    const filterProject = document.getElementById('filter-project') as HTMLSelectElement;
+    const filterPromotion = document.getElementById('filter-promotion') as HTMLSelectElement;
+    const filterPage = document.getElementById('filter-page') as HTMLSelectElement;
+    const tableBody = document.getElementById('qr-table-body')!;
+
+    let allCodes: QrCodeItem[] = [];
+    let slugManuallyEdited = false;
+
+    const getPasscode = () => sessionStorage.getItem('qr_admin_passcode') || '';
+
+    const toSlug = (val: string) =>
+      val.toLowerCase().trim().replace(/[^a-z0-9-_]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
+
+    const getShortUrl = (slug: string) => {
+      const clean = toSlug(slug || labelInput.value || 'preview') || 'preview';
+      return `${window.location.origin}/q/${clean}`;
+    };
+
+    const renderLivePreview = async () => {
+      const url = getShortUrl(slugInput.value);
+      previewShortUrl.textContent = url;
+      const svg = await QRCode.toString(url, {
+        type: 'svg',
+        margin: 1,
+        errorCorrectionLevel: 'M',
+        color: {
+          dark: fgColorInput.value || '#040914',
+          light: bgColorInput.value || '#ffffff',
+        },
+      });
+      previewBox.innerHTML = svg;
+      previewBox.style.background = bgColorInput.value || '#ffffff';
+    };
+
+    const downloadSvg = async (url: string, filename: string, fg: string, bg: string) => {
+      const svg = await QRCode.toString(url, {
+        type: 'svg',
+        margin: 2,
+        errorCorrectionLevel: 'H',
+        color: { dark: fg, light: bg },
+      });
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${filename}.svg`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    const downloadPng = async (url: string, filename: string, fg: string, bg: string) => {
+      const dataUrl = await QRCode.toDataURL(url, {
+        width: 1024,
+        margin: 2,
+        errorCorrectionLevel: 'H',
+        color: { dark: fg, light: bg },
+      });
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `${filename}.png`;
+      a.click();
+    };
+
+    const apiFetch = async (path: string, opts: RequestInit = {}) => {
+      const headers = new Headers(opts.headers || {});
+      headers.set('X-Admin-Passcode', getPasscode());
+      if (opts.body && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+      }
+      return fetch(path, { ...opts, headers });
+    };
+
+    const renderAnalytics = (analytics: any, scopeLabel = 'All Codes', isFiltered = false) => {
+      document.getElementById('analytics-chart-title')!.textContent = `14-Day Scan Activity (${scopeLabel})`;
+      document.getElementById('reset-analytics-scope')!.style.display = isFiltered ? 'inline-flex' : 'none';
+
+      const chart = document.getElementById('daily-scans-chart')!;
+      const dailyMap = new Map<string, number>();
+      for (const row of analytics.dailyScans || []) {
+        dailyMap.set(row.day, Number(row.count));
+      }
+
+      const days: { day: string; count: number }[] = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+        days.push({ day: d, count: dailyMap.get(d) || 0 });
+      }
+      const maxVal = Math.max(1, ...days.map((d) => d.count));
+      chart.innerHTML = days
+        .map((d) => {
+          const pct = Math.round((d.count / maxVal) * 100);
+          return `<div class="bar-col" title="${d.day}: ${d.count} scans">
+            <span class="bar-count">${d.count || ''}</span>
+            <div class="bar-fill" style="height: ${Math.max(3, pct)}%"></div>
+            <span class="bar-day">${d.day.slice(5)}</span>
+          </div>`;
+        })
+        .join('');
+
+      const devList = document.getElementById('device-breakdown-list')!;
+      const devices = analytics.deviceBreakdown || [];
+      devList.innerHTML = devices.length
+        ? devices.map((d: any) => `<li><span>${d.device_type}</span><strong>${d.count}</strong></li>`).join('')
+        : '<li><span>No data yet</span><strong>0</strong></li>';
+
+      const locList = document.getElementById('location-breakdown-list')!;
+      const locs = analytics.topLocations || [];
+      locList.innerHTML = locs.length
+        ? locs.map((l: any) => `<li><span>${l.location}</span><strong>${l.count}</strong></li>`).join('')
+        : '<li><span>No data yet</span><strong>0</strong></li>';
+
+      const recentBody = document.getElementById('recent-scans-body')!;
+      const recent = analytics.recentScans || [];
+      recentBody.innerHTML = recent.length
+        ? recent
+            .map(
+              (r: any) => `<tr>
+                <td>${new Date(r.scanned_at).toLocaleString()}</td>
+                <td>${r.label || r.slug}</td>
+                <td>${r.project || 'General'}</td>
+                <td>${r.city ? `${r.city}, ${r.region || r.country}` : r.country}</td>
+                <td>${r.device_type} • ${r.os} • ${r.browser}</td>
+              </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="5" class="empty-state">No scans recorded yet.</td></tr>';
+    };
+
+    const populateFilters = () => {
+      const projects = Array.from(new Set(allCodes.map((c) => c.project).filter(Boolean))).sort();
+      const promos = Array.from(new Set(allCodes.map((c) => c.promotion).filter(Boolean))).sort();
+      const pages = Array.from(new Set(allCodes.map((c) => c.target_url).filter(Boolean))).sort();
+
+      const prevProj = filterProject.value;
+      const prevPromo = filterPromotion.value;
+      const prevPage = filterPage.value;
+
+      filterProject.innerHTML = '<option value="">All Projects</option>' + projects.map((p) => `<option value="${p}">${p}</option>`).join('');
+      filterPromotion.innerHTML = '<option value="">All Promotions</option>' + promos.map((p) => `<option value="${p}">${p}</option>`).join('');
+      filterPage.innerHTML = '<option value="">All Page Links</option>' + pages.map((p) => `<option value="${p}">${p}</option>`).join('');
+
+      filterProject.value = projects.includes(prevProj) ? prevProj : '';
+      filterPromotion.value = promos.includes(prevPromo) ? prevPromo : '';
+      filterPage.value = pages.includes(prevPage) ? prevPage : '';
+
+      const projDatalist = document.getElementById('project-suggestions')!;
+      const mergedProjects = Array.from(new Set(['928Tech Launch', 'Mohave Print Ads', 'Senior Tech Help', 'Client Demos', ...projects]));
+      projDatalist.innerHTML = mergedProjects.map((p) => `<option value="${p}">`).join('');
+    };
+
+    const renderTable = async () => {
+      const q = filterSearch.value.trim().toLowerCase();
+      const proj = filterProject.value;
+      const promo = filterPromotion.value;
+      const page = filterPage.value;
+
+      const filtered = allCodes.filter((c) => {
+        if (proj && c.project !== proj) return false;
+        if (promo && c.promotion !== promo) return false;
+        if (page && c.target_url !== page) return false;
+        if (
+          q &&
+          !`${c.label} ${c.slug} ${c.project} ${c.promotion} ${c.target_url}`.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        tableBody.innerHTML = '<tr><td colspan="7" class="empty-state">No matching QR codes found.</td></tr>';
+        return;
+      }
+
+      const rowsHtml = await Promise.all(
+        filtered.map(async (c) => {
+          const shortUrl = `${window.location.origin}/q/${c.slug}`;
+          const thumbSvg = await QRCode.toString(shortUrl, {
+            type: 'svg',
+            margin: 0,
+            color: { dark: c.fg_color || '#040914', light: c.bg_color || '#ffffff' },
+          });
+          return `<tr data-id="${c.id}">
+            <td><div class="qr-thumb" style="background:${c.bg_color || '#fff'}">${thumbSvg}</div></td>
+            <td>
+              <strong>${c.label}</strong><br />
+              <code style="font-size:0.78rem; color: var(--color-accent-green)">/q/${c.slug}</code>
+            </td>
+            <td>
+              <span class="badge-project">${c.project || 'General'}</span>
+              ${c.promotion ? `<br /><span class="badge-promo">${c.promotion}</span>` : ''}
+            </td>
+            <td style="max-width: 220px; word-break: break-word;">${c.target_url}</td>
+            <td>
+              <strong>${c.scan_count}</strong>
+              ${c.last_scanned_at ? `<br /><small style="color:var(--color-text-muted)">${new Date(c.last_scanned_at).toLocaleDateString()}</small>` : ''}
+            </td>
+            <td>
+              <button type="button" class="status-pill ${c.is_active ? 'active' : 'paused'}" data-action="toggle" data-id="${c.id}">
+                ${c.is_active ? 'Active' : 'Paused'}
+              </button>
+            </td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="mini-btn" data-action="copy" data-url="${shortUrl}">Copy Link</button>
+                <button type="button" class="mini-btn" data-action="svg" data-id="${c.id}">SVG</button>
+                <button type="button" class="mini-btn" data-action="png" data-id="${c.id}">PNG</button>
+                <button type="button" class="mini-btn" data-action="analytics" data-id="${c.id}">Stats</button>
+                <button type="button" class="mini-btn" data-action="edit" data-id="${c.id}">Edit</button>
+                <button type="button" class="mini-btn danger" data-action="delete" data-id="${c.id}">Del</button>
+              </div>
+            </td>
+          </tr>`;
+        })
+      );
+
+      tableBody.innerHTML = rowsHtml.join('');
+    };
+
+    const loadDashboardData = async () => {
+      try {
+        const res = await apiFetch('/api/qr/list');
+        if (res.status === 401) {
+          sessionStorage.removeItem('qr_admin_passcode');
+          authGate.style.display = 'block';
+          dashboard.style.display = 'none';
+          return;
+        }
+        if (!res.ok) throw new Error('API unavailable');
+        const data = await res.json();
+        backendWarning.style.display = 'none';
+        allCodes = data.codes || [];
+
+        const totalScans = allCodes.reduce((sum, c) => sum + (c.scan_count || 0), 0);
+        const activeCount = allCodes.filter((c) => c.is_active === 1).length;
+        const projectsCount = new Set(allCodes.map((c) => c.project).filter(Boolean)).size;
+        const promosCount = new Set(allCodes.map((c) => c.promotion).filter(Boolean)).size;
+        const topCode = [...allCodes].sort((a, b) => b.scan_count - a.scan_count)[0];
+
+        document.getElementById('kpi-total-scans')!.textContent = String(totalScans);
+        document.getElementById('kpi-active-codes')!.textContent = String(activeCount);
+        document.getElementById('kpi-total-codes-sub')!.textContent = `${allCodes.length} total created`;
+        document.getElementById('kpi-projects')!.textContent = String(projectsCount);
+        document.getElementById('kpi-promotions-sub')!.textContent = `${promosCount} promotions`;
+        document.getElementById('kpi-top-code')!.textContent = topCode ? topCode.label : '—';
+        document.getElementById('kpi-top-scans')!.textContent = topCode ? `${topCode.scan_count} scans` : '0 scans';
+
+        populateFilters();
+        await renderTable();
+        renderAnalytics(data.analytics || {});
+      } catch {
+        backendWarning.style.display = 'block';
+      }
+    };
+
+    const unlockStudio = async (passcode: string) => {
+      try {
+        const res = await fetch('/api/qr/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ passcode }),
+        });
+        if (res.status === 401) {
+          authError.style.display = 'block';
+          return false;
+        }
+        if (res.ok) {
+          sessionStorage.setItem('qr_admin_passcode', passcode);
+          authError.style.display = 'none';
+          authGate.style.display = 'none';
+          dashboard.style.display = 'block';
+          await renderLivePreview();
+          await loadDashboardData();
+          return true;
+        }
+      } catch {
+        // Fallback when running plain `astro dev` without Worker
+      }
+      if (passcode === 'Urbnized2014!') {
+        sessionStorage.setItem('qr_admin_passcode', passcode);
+        authError.style.display = 'none';
+        authGate.style.display = 'none';
+        dashboard.style.display = 'block';
+        backendWarning.style.display = 'block';
+        await renderLivePreview();
+        return true;
+      }
+      authError.style.display = 'block';
+      return false;
+    };
+
+    if (getPasscode()) {
+      unlockStudio(getPasscode());
+    }
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await unlockStudio(authInput.value.trim());
+    });
+
+    document.getElementById('qr-logout-btn')!.addEventListener('click', () => {
+      sessionStorage.removeItem('qr_admin_passcode');
+      dashboard.style.display = 'none';
+      authGate.style.display = 'block';
+      authInput.value = '';
+    });
+
+    document.getElementById('qr-refresh-btn')!.addEventListener('click', loadDashboardData);
+
+    labelInput.addEventListener('input', () => {
+      if (!slugManuallyEdited && !editIdInput.value) {
+        slugInput.value = toSlug(labelInput.value);
+      }
+      renderLivePreview();
+    });
+    slugInput.addEventListener('input', () => {
+      slugManuallyEdited = slugInput.value.trim().length > 0;
+      renderLivePreview();
+    });
+    pagePreset.addEventListener('change', () => {
+      if (pagePreset.value) targetUrlInput.value = pagePreset.value;
+    });
+    fgColorInput.addEventListener('input', () => {
+      fgHex.textContent = fgColorInput.value;
+      renderLivePreview();
+    });
+    bgColorInput.addEventListener('input', () => {
+      bgHex.textContent = bgColorInput.value;
+      renderLivePreview();
+    });
+    document.querySelectorAll('.preset-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const el = btn as HTMLElement;
+        fgColorInput.value = el.dataset.fg || '#040914';
+        bgColorInput.value = el.dataset.bg || '#ffffff';
+        fgHex.textContent = fgColorInput.value;
+        bgHex.textContent = bgColorInput.value;
+        renderLivePreview();
+      });
+    });
+
+    document.getElementById('copy-preview-url-btn')!.addEventListener('click', () => {
+      navigator.clipboard.writeText(previewShortUrl.textContent || '');
+    });
+    document.getElementById('download-preview-svg')!.addEventListener('click', () => {
+      downloadSvg(previewShortUrl.textContent || '', toSlug(slugInput.value || labelInput.value || 'qr-code'), fgColorInput.value, bgColorInput.value);
+    });
+    document.getElementById('download-preview-png')!.addEventListener('click', () => {
+      downloadPng(previewShortUrl.textContent || '', toSlug(slugInput.value || labelInput.value || 'qr-code'), fgColorInput.value, bgColorInput.value);
+    });
+
+    const resetForm = () => {
+      editIdInput.value = '';
+      creatorHeading.textContent = 'Create Trackable QR Code';
+      saveBtn.textContent = 'Save & Generate Trackable QR Code';
+      cancelEditBtn.style.display = 'none';
+      slugInput.disabled = false;
+      slugManuallyEdited = false;
+      (document.getElementById('qr-create-form') as HTMLFormElement).reset();
+      projectInput.value = 'General';
+      targetUrlInput.value = '/';
+      utmSourceInput.value = 'qr';
+      utmMediumInput.value = 'print';
+      fgColorInput.value = '#040914';
+      bgColorInput.value = '#ffffff';
+      fgHex.textContent = '#040914';
+      bgHex.textContent = '#ffffff';
+      renderLivePreview();
+    };
+    cancelEditBtn.addEventListener('click', resetForm);
+
+    document.getElementById('qr-create-form')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      formStatus.style.display = 'none';
+      const payload = {
+        id: editIdInput.value || undefined,
+        label: labelInput.value.trim(),
+        slug: slugInput.value.trim(),
+        project: projectInput.value.trim() || 'General',
+        promotion: promoInput.value.trim(),
+        target_url: targetUrlInput.value.trim() || '/',
+        utm_source: utmSourceInput.value.trim(),
+        utm_medium: utmMediumInput.value.trim(),
+        utm_campaign: utmCampaignInput.value.trim(),
+        fg_color: fgColorInput.value,
+        bg_color: bgColorInput.value,
+      };
+
+      const isEdit = Boolean(editIdInput.value);
+      const res = await apiFetch(isEdit ? '/api/qr/update' : '/api/qr/create', {
+        method: isEdit ? 'PATCH' : 'POST',
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        formStatus.className = 'qr-alert error';
+        formStatus.textContent = data.error || 'Failed to save QR code.';
+        formStatus.style.display = 'block';
+        return;
+      }
+
+      formStatus.className = 'qr-alert success';
+      formStatus.textContent = isEdit ? 'QR code updated!' : `Created /q/${data.code.slug}!`;
+      formStatus.style.display = 'block';
+      resetForm();
+      await loadDashboardData();
+    });
+
+    [filterSearch, filterProject, filterPromotion, filterPage].forEach((el) => {
+      el.addEventListener('input', renderTable);
+      el.addEventListener('change', renderTable);
+    });
+
+    document.getElementById('reset-analytics-scope')!.addEventListener('click', loadDashboardData);
+
+    tableBody.addEventListener('click', async (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-action]') as HTMLButtonElement | null;
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const code = allCodes.find((c) => c.id === id);
+
+      if (action === 'copy' && btn.dataset.url) {
+        await navigator.clipboard.writeText(btn.dataset.url);
+        btn.textContent = 'Copied!';
+        setTimeout(() => (btn.textContent = 'Copy Link'), 1500);
+      } else if (action === 'svg' && code) {
+        await downloadSvg(`${window.location.origin}/q/${code.slug}`, code.slug, code.fg_color, code.bg_color);
+      } else if (action === 'png' && code) {
+        await downloadPng(`${window.location.origin}/q/${code.slug}`, code.slug, code.fg_color, code.bg_color);
+      } else if (action === 'toggle' && code) {
+        await apiFetch('/api/qr/update', {
+          method: 'PATCH',
+          body: JSON.stringify({ id: code.id, is_active: code.is_active ? 0 : 1 }),
+        });
+        await loadDashboardData();
+      } else if (action === 'analytics' && code) {
+        const res = await apiFetch(`/api/qr/analytics?id=${encodeURIComponent(code.id)}`);
+        if (res.ok) {
+          const data = await res.json();
+          renderAnalytics(data, `${code.label} (/q/${code.slug})`, true);
+          document.getElementById('daily-scans-chart')!.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } else if (action === 'edit' && code) {
+        editIdInput.value = code.id;
+        labelInput.value = code.label;
+        slugInput.value = code.slug;
+        slugInput.disabled = true;
+        projectInput.value = code.project;
+        promoInput.value = code.promotion;
+        targetUrlInput.value = code.target_url;
+        utmSourceInput.value = code.utm_source;
+        utmMediumInput.value = code.utm_medium;
+        utmCampaignInput.value = code.utm_campaign;
+        fgColorInput.value = code.fg_color;
+        bgColorInput.value = code.bg_color;
+        fgHex.textContent = code.fg_color;
+        bgHex.textContent = code.bg_color;
+        creatorHeading.textContent = `Editing: ${code.label}`;
+        saveBtn.textContent = 'Save Changes';
+        cancelEditBtn.style.display = 'inline-flex';
+        renderLivePreview();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (action === 'delete' && code) {
+        if (confirm(`Delete QR code "${code.label}" (/q/${code.slug}) and its scan history?`)) {
+          await apiFetch(`/api/qr/delete?id=${encodeURIComponent(code.id)}`, { method: 'DELETE' });
+          await loadDashboardData();
+        }
+      }
+    });
+  });
+</script>
