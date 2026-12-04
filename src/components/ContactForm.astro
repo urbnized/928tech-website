@@ -321,7 +321,7 @@
         if (refSeoText) {
           if (seo === 'none') refSeoText.textContent = 'Foundational SEO';
           else if (seo === 'local') refSeoText.textContent = 'Local SEO Engine';
-          else refSeoText.textContent = 'AEO/GEO Engine';
+          else refSeoText.textContent = 'Pro Local SEO & Schema';
         }
 
         if (refTotalText) refTotalText.textContent = `$${parseInt(total).toLocaleString()}`;
@@ -331,7 +331,7 @@
         if (projectDetails && !projectDetails.value) {
           let seoNotes = '';
           if (seo === 'local') seoNotes = ' I am interested in Local SEO setup.';
-          if (seo === 'aeo-geo') seoNotes = ' I want my business optimized for generative AI systems like ChatGPT.';
+          if (seo === 'aeo-geo') seoNotes = ' I want my business optimized for local Google Search & Maps visibility.';
           
           projectDetails.value = `Hi 928Tech, I just estimated a ${pages}-page custom website quote online.${seoNotes}`;
         }

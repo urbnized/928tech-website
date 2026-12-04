@@ -11,8 +11,8 @@ interface Props {
 }
 
 const {
-  title = '928Tech | Premium Arizona Web Design & SEO/AEO/GEO',
-  description = 'High-performance web design, hosting, and AI-optimized SEO/AEO/GEO services for local Arizona small businesses. Get found on Google, Siri, Alexa, and ChatGPT.',
+  title = '928Tech | Arizona Web Design, Local SEO & Tech Support',
+  description = 'High-performance custom web design, edge hosting, local SEO, and in-home tech support for Arizona small businesses and families.',
   canonicalURL = Astro.url.href,
   ogImage = '/images/og-image.jpg',
   pageType = 'website'
@@ -657,6 +657,7 @@ const localBusinessSchema = {
           else if (pagePath.includes('/privacy')) pageFile = 'src/pages/privacy.astro';
           else if (pagePath.includes('/terms')) pageFile = 'src/pages/terms.astro';
           else if (pagePath.includes('/admin/qr')) pageFile = 'src/pages/admin/qr.astro';
+          else if (pagePath.includes('/admin/newsletter')) pageFile = 'src/pages/admin/newsletter.astro';
           
           const editRequest = drawerInput ? drawerInput.value.trim() : '';
           

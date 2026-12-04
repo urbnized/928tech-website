@@ -13,7 +13,7 @@ const currentYear = new Date().getFullYear();
           <span class="brand-text">928<span class="tech-text">TECH</span></span>
         </a>
         <p class="brand-description">
-          Building high-performance, conversion-optimized custom websites and organic search authority (SEO/AEO/GEO) for local Arizona small businesses.
+          Building high-performance, conversion-optimized custom websites and local search authority (Google &amp; Maps SEO) for Arizona small businesses.
         </p>
         <!-- Reusable High-Trust Arizona Badge -->
         <ArizonaBadge size="small" />
@@ -25,7 +25,7 @@ const currentYear = new Date().getFullYear();
         <ul class="footer-links-list">
           <li><a href="/services/web-design" class="footer-link">Web Design</a></li>
           <li><a href="/services/hosting" class="footer-link">Managed Hosting</a></li>
-          <li><a href="/services/seo-aeo-geo" class="footer-link">SEO / AEO / GEO</a></li>
+          <li><a href="/services/seo-aeo-geo" class="footer-link">Local SEO &amp; Search</a></li>
           <li><a href="/pricing" class="footer-link">Transparent Pricing</a></li>
         </ul>
       </div>
@@ -298,26 +298,48 @@ const currentYear = new Date().getFullYear();
 
 <script>
   // Handlers for newsletter subscriptions
-  const form = document.getElementById('newsletter-form');
+  const form = document.getElementById('newsletter-form') as HTMLFormElement | null;
   const statusEl = document.getElementById('newsletter-status');
 
   if (form && statusEl) {
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const emailInput = document.getElementById('newsletter-email') as HTMLInputElement;
-      const email = emailInput?.value || '';
+      const emailInput = document.getElementById('newsletter-email') as HTMLInputElement | null;
+      const email = (emailInput?.value || '').trim();
 
       if (!email) return;
 
-      // Loading state simulation
-      statusEl.textContent = 'Registering email...';
+      statusEl.textContent = 'Subscribing...';
       statusEl.className = 'newsletter-status';
 
-      setTimeout(() => {
-        statusEl.textContent = 'Success! Welcome to our local insights.';
+      try {
+        const res = await fetch('/api/newsletter/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email,
+            source_page: window.location.pathname,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          statusEl.textContent = data.error || 'Could not subscribe. Please try again.';
+          statusEl.className = 'newsletter-status';
+          statusEl.style.color = '#ff8c9f';
+          return;
+        }
+
+        statusEl.style.color = '';
+        statusEl.textContent = data.alreadySubscribed
+          ? 'You are already subscribed to our local insights!'
+          : 'Success! You are subscribed to our local insights.';
         statusEl.className = 'newsletter-status success';
         if (emailInput) emailInput.value = '';
-      }, 1000);
+      } catch {
+        statusEl.textContent = 'Connection error. Please try again shortly.';
+        statusEl.className = 'newsletter-status';
+        statusEl.style.color = '#ff8c9f';
+      }
     });
   }
 </script>

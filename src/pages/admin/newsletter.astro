@@ -1,0 +1,826 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Layout
+  title="Newsletter & Subscribers Studio | 928Tech Admin"
+  description="Secure internal newsletter subscriber database and email campaign builder for 928Tech."
+>
+  <Header slot="header" />
+
+  <section class="nl-admin-section">
+    <div class="container">
+      <!-- Auth Gate -->
+      <div id="nl-auth-gate" class="card-glass nl-auth-card">
+        <div class="nl-auth-badge">🔐 RESTRICTED ADMIN TOOL</div>
+        <h1 class="nl-auth-title">Newsletter <span class="text-gradient-green">Subscribers &amp; Builder</span></h1>
+        <p class="nl-auth-desc">
+          Enter your admin passcode to view your subscriber list, export emails, and compose branded 928Tech newsletters.
+        </p>
+        <form id="nl-auth-form" class="nl-auth-form">
+          <input
+            type="password"
+            id="nl-auth-passcode"
+            class="form-control"
+            placeholder="Enter admin passcode..."
+            autocomplete="current-password"
+            required
+          />
+          <div id="nl-auth-error" class="nl-alert error" style="display: none;">
+            Incorrect passcode. Please try again.
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Unlock Newsletter Studio</button>
+        </form>
+      </div>
+
+      <!-- Main Dashboard -->
+      <div id="nl-dashboard" style="display: none;">
+        <div class="nl-topbar">
+          <div>
+            <div class="nl-pill">✉️ 928TECH INTERNAL • SUBSCRIBER DATABASE &amp; CAMPAIGNS</div>
+            <h1 class="nl-page-title">Newsletter <span class="text-gradient-green">Subscribers</span> &amp; <span class="text-gradient-sunset">Builder</span></h1>
+          </div>
+          <div class="nl-topbar-actions">
+            <a href="/admin/qr" class="btn btn-secondary btn-sm">QR Studio →</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="nl-refresh-btn">↻ Refresh</button>
+            <button type="button" class="btn btn-outline btn-sm" id="nl-logout-btn">🔒 Lock</button>
+          </div>
+        </div>
+
+        <div id="nl-backend-warning" class="nl-alert warning" style="display: none;">
+          <strong>Local Static Mode:</strong> The Cloudflare Worker/D1 API (<code>/api/newsletter/*</code>) is not active on this server. Run <code>npx wrangler dev</code> or deploy to Cloudflare Workers for live D1 subscriber persistence.
+        </div>
+
+        <!-- KPI Row -->
+        <div class="nl-kpi-grid">
+          <div class="card-glass nl-kpi-card">
+            <span class="kpi-label">Active Subscribers</span>
+            <strong class="kpi-value text-gradient-green" id="kpi-active">0</strong>
+            <span class="kpi-sub">Ready for campaigns</span>
+          </div>
+          <div class="card-glass nl-kpi-card">
+            <span class="kpi-label">Total Recorded</span>
+            <strong class="kpi-value" id="kpi-total">0</strong>
+            <span class="kpi-sub" id="kpi-unsub-sub">0 unsubscribed</span>
+          </div>
+          <div class="card-glass nl-kpi-card">
+            <span class="kpi-label">Saved Campaigns</span>
+            <strong class="kpi-value text-gradient-sunset" id="kpi-campaigns">0</strong>
+            <span class="kpi-sub" id="kpi-sent-sub">0 sent</span>
+          </div>
+        </div>
+
+        <!-- Newsletter Builder + Live Preview -->
+        <div class="nl-builder-grid">
+          <div class="card-glass">
+            <div class="card-header-row">
+              <h2 class="section-heading" id="builder-heading">Newsletter Campaign Builder</h2>
+              <button type="button" class="btn btn-secondary btn-xs" id="new-campaign-btn" style="display: none;">New Draft</button>
+            </div>
+
+            <form id="nl-campaign-form" class="nl-form">
+              <input type="hidden" id="camp-id" value="" />
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="camp-subject" class="form-label">Email Subject *</label>
+                  <input type="text" id="camp-subject" class="form-control" placeholder="e.g., 3 Quick Ways to Speed Up Your Local Website" required />
+                </div>
+                <div class="form-group">
+                  <label for="camp-preheader" class="form-label">Preheader (Inbox Preview)</label>
+                  <input type="text" id="camp-preheader" class="form-control" placeholder="Short summary shown next to subject..." />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="camp-heading" class="form-label">Newsletter Headline</label>
+                <input type="text" id="camp-heading" class="form-control" placeholder="e.g., Local Arizona Growth Tips — December Edition" />
+              </div>
+
+              <div class="form-group">
+                <label for="camp-body" class="form-label">Message Body * (Separate paragraphs with a blank line)</label>
+                <textarea id="camp-body" class="form-control camp-textarea" placeholder="Write your newsletter message here..." required></textarea>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="camp-cta-text" class="form-label">CTA Button Label (Optional)</label>
+                  <input type="text" id="camp-cta-text" class="form-control" placeholder="e.g., Get Your Free Quote" />
+                </div>
+                <div class="form-group">
+                  <label for="camp-cta-url" class="form-label">CTA Button Link (Optional)</label>
+                  <input type="text" id="camp-cta-url" class="form-control" placeholder="https://928tech.com/contact" />
+                </div>
+              </div>
+
+              <div id="camp-status" class="nl-alert" style="display: none;"></div>
+
+              <div class="builder-actions">
+                <button type="submit" class="btn btn-primary btn-sm" id="save-draft-btn">💾 Save Draft</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="copy-html-btn">📋 Copy Email HTML</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="download-html-btn">⬇ Download HTML</button>
+                <button type="button" class="btn btn-sunset btn-sm" id="send-campaign-btn">🚀 Send to Active Subscribers</button>
+              </div>
+
+              <div class="test-send-row">
+                <input type="email" id="test-send-email" class="form-control" placeholder="Optional: send a test to your email first..." />
+                <button type="button" class="btn btn-secondary btn-sm" id="send-test-btn">Send Test</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Live Email Preview -->
+          <div class="card-glass">
+            <h2 class="section-heading">Live Email Preview</h2>
+            <div class="email-preview-frame" id="email-live-preview"></div>
+          </div>
+        </div>
+
+        <!-- Saved Drafts & Sent Campaigns -->
+        <div class="card-glass nl-panel">
+          <h2 class="section-heading">Saved Campaigns &amp; Drafts</h2>
+          <div class="nl-table-wrap">
+            <table class="nl-table">
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th>Status</th>
+                  <th>Sent To</th>
+                  <th>Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="campaigns-table-body">
+                <tr><td colspan="5" class="empty-state">No saved campaigns yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Subscribers Database Table -->
+        <div class="card-glass nl-panel">
+          <div class="manager-header">
+            <h2 class="section-heading">Subscriber List</h2>
+            <div class="filter-bar">
+              <input type="search" id="sub-search" class="form-control filter-input" placeholder="Search email or page..." />
+              <select id="sub-status-filter" class="form-control filter-select">
+                <option value="">All Statuses</option>
+                <option value="active">Active Only</option>
+                <option value="unsubscribed">Unsubscribed</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" id="copy-emails-btn">📋 Copy Active Emails</button>
+              <button type="button" class="btn btn-primary btn-sm" id="export-csv-btn">⬇ Export CSV</button>
+            </div>
+          </div>
+
+          <!-- Manual Add Row -->
+          <form id="add-sub-form" class="add-sub-row">
+            <input type="email" id="add-sub-email" class="form-control" placeholder="Manually add subscriber email..." required />
+            <button type="submit" class="btn btn-secondary btn-sm">+ Add Subscriber</button>
+          </form>
+
+          <div class="nl-table-wrap">
+            <table class="nl-table">
+              <thead>
+                <tr>
+                  <th>Email Address</th>
+                  <th>Status</th>
+                  <th>Source Page</th>
+                  <th>Subscribed</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="subscribers-table-body">
+                <tr><td colspan="5" class="empty-state">No subscribers yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</Layout>
+
+<head>
+  <meta name="robots" content="noindex, nofollow" />
+</head>
+
+<style>
+  .nl-admin-section {
+    padding: 7.5rem 0 5rem;
+    min-height: 85vh;
+  }
+  .nl-auth-card {
+    max-width: 480px;
+    margin: 3rem auto;
+    padding: 2.5rem 2rem;
+    text-align: center;
+  }
+  .nl-auth-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--color-accent-green);
+    background: rgba(11, 181, 92, 0.12);
+    border: 1px solid rgba(11, 181, 92, 0.3);
+    padding: 4px 12px;
+    border-radius: 9999px;
+    margin-bottom: 1rem;
+  }
+  .nl-auth-title {
+    font-size: 1.9rem;
+    margin-bottom: 0.75rem;
+  }
+  .nl-auth-desc {
+    color: var(--color-text-secondary);
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+  }
+  .nl-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .nl-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .nl-pill {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--color-accent-green);
+    margin-bottom: 0.35rem;
+  }
+  .nl-page-title {
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    margin: 0;
+  }
+  .nl-topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .btn-sm { min-height: 38px; padding: 0.5rem 1rem; font-size: 0.9rem; }
+  .btn-xs { min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.8rem; }
+
+  .nl-alert {
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
+  .nl-alert.error { background: rgba(191, 10, 48, 0.15); border: 1px solid rgba(191, 10, 48, 0.45); color: #ff8c9f; }
+  .nl-alert.success { background: rgba(11, 181, 92, 0.15); border: 1px solid rgba(11, 181, 92, 0.45); color: #4ade80; }
+  .nl-alert.warning { background: rgba(254, 215, 0, 0.1); border: 1px solid rgba(254, 215, 0, 0.35); color: #fde047; }
+
+  .nl-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .nl-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1.25rem;
+  }
+  .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); font-weight: 700; }
+  .kpi-value { font-family: var(--font-family-heading); font-size: 2rem; line-height: 1.1; }
+  .kpi-sub { font-size: 0.82rem; color: var(--color-text-secondary); }
+
+  .nl-builder-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (min-width: 960px) {
+    .nl-builder-grid {
+      grid-template-columns: 1.25fr 1fr;
+    }
+  }
+  .section-heading { font-size: 1.25rem; margin: 0 0 1rem; }
+  .card-header-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+  .card-header-row .section-heading { margin-bottom: 0; }
+
+  .nl-form { display: flex; flex-direction: column; gap: 0.85rem; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr; gap: 0.85rem; }
+  @media (min-width: 640px) { .form-row-2 { grid-template-columns: 1fr 1fr; } }
+  .camp-textarea { min-height: 170px; }
+
+  .builder-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .test-send-row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .test-send-row .form-control { flex: 1; }
+
+  .email-preview-frame {
+    background: #040914;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 1rem;
+    overflow: auto;
+    max-height: 540px;
+  }
+
+  .nl-panel { margin-bottom: 1.5rem; }
+  .manager-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .manager-header .section-heading { margin-bottom: 0; }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .filter-input { min-width: 200px; max-width: 240px; }
+  .filter-select { width: auto; min-width: 145px; }
+
+  .add-sub-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+  .add-sub-row .form-control { max-width: 340px; }
+
+  .nl-table-wrap { overflow-x: auto; }
+  .nl-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .nl-table th, .nl-table td {
+    text-align: left;
+    padding: 0.8rem 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    vertical-align: middle;
+  }
+  .nl-table th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); }
+  .empty-state { text-align: center !important; color: var(--color-text-muted); padding: 2rem 1rem !important; }
+
+  :global(.status-pill) {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+  }
+  :global(.status-pill.active) { background: rgba(11, 181, 92, 0.2); color: #4ade80; }
+  :global(.status-pill.unsubscribed) { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+  :global(.row-actions) { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  :global(.mini-btn) {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--color-text-primary);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  :global(.mini-btn:hover) { border-color: var(--color-accent-green); }
+  :global(.mini-btn.danger:hover) { border-color: #ef4444; color: #fca5a5; }
+</style>
+
+<script>
+  interface Subscriber {
+    id: string;
+    email: string;
+    source_page: string;
+    status: string;
+    subscribed_at: string;
+  }
+
+  interface Campaign {
+    id: string;
+    subject: string;
+    preheader: string;
+    heading: string;
+    body_html: string;
+    cta_text: string;
+    cta_url: string;
+    status: string;
+    sent_count: number;
+    updated_at: string;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const authGate = document.getElementById('nl-auth-gate')!;
+    const authForm = document.getElementById('nl-auth-form') as HTMLFormElement;
+    const authInput = document.getElementById('nl-auth-passcode') as HTMLInputElement;
+    const authError = document.getElementById('nl-auth-error')!;
+    const dashboard = document.getElementById('nl-dashboard')!;
+    const backendWarning = document.getElementById('nl-backend-warning')!;
+
+    const campId = document.getElementById('camp-id') as HTMLInputElement;
+    const campSubject = document.getElementById('camp-subject') as HTMLInputElement;
+    const campPreheader = document.getElementById('camp-preheader') as HTMLInputElement;
+    const campHeading = document.getElementById('camp-heading') as HTMLInputElement;
+    const campBody = document.getElementById('camp-body') as HTMLTextAreaElement;
+    const campCtaText = document.getElementById('camp-cta-text') as HTMLInputElement;
+    const campCtaUrl = document.getElementById('camp-cta-url') as HTMLInputElement;
+    const campStatus = document.getElementById('camp-status')!;
+    const newCampaignBtn = document.getElementById('new-campaign-btn')!;
+    const previewFrame = document.getElementById('email-live-preview')!;
+
+    const subSearch = document.getElementById('sub-search') as HTMLInputElement;
+    const subStatusFilter = document.getElementById('sub-status-filter') as HTMLSelectElement;
+    const subscribersBody = document.getElementById('subscribers-table-body')!;
+    const campaignsBody = document.getElementById('campaigns-table-body')!;
+
+    let subscribers: Subscriber[] = [];
+    let campaigns: Campaign[] = [];
+
+    const getPasscode = () => sessionStorage.getItem('qr_admin_passcode') || '';
+
+    const apiFetch = async (path: string, opts: RequestInit = {}) => {
+      const headers = new Headers(opts.headers || {});
+      headers.set('X-Admin-Passcode', getPasscode());
+      if (opts.body && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+      }
+      return fetch(path, { ...opts, headers });
+    };
+
+    const escapeHtml = (str: string) =>
+      str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const buildEmailHtml = () => {
+      const heading = escapeHtml(campHeading.value.trim() || 'Local Arizona Web & Tech Insights');
+      const rawBody = campBody.value.trim() || 'Write your newsletter content on the left to preview how it will look in subscriber inboxes.';
+      const paragraphs = rawBody
+        .split(/\n{2,}/)
+        .map((p) => `<p style="margin:0 0 14px;color:#cbd5e1;font-size:15px;line-height:1.6;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`)
+        .join('');
+      const ctaText = escapeHtml(campCtaText.value.trim());
+      const ctaUrl = escapeHtml(campCtaUrl.value.trim());
+      const ctaBlock =
+        ctaText && ctaUrl
+          ? `<div style="margin:20px 0 6px;"><a href="${ctaUrl}" style="display:inline-block;background:#0BB55C;color:#040914;font-weight:700;text-decoration:none;padding:11px 22px;border-radius:8px;font-size:14px;">${ctaText}</a></div>`
+          : '';
+
+      return `<div style="max-width:560px;margin:0 auto;background:#0d1527;border:1px solid rgba(255,255,255,0.08);border-radius:14px;overflow:hidden;font-family:Inter,Arial,sans-serif;">
+  <div style="padding:18px 22px;border-bottom:1px solid rgba(255,255,255,0.08);">
+    <span style="font-size:20px;font-weight:800;color:#0BB55C;">928<span style="color:#f8fafc;">TECH</span></span>
+    <span style="float:right;font-size:11px;color:#94a3b8;padding-top:5px;">Arizona Web &amp; Tech Insights</span>
+  </div>
+  <div style="padding:22px;">
+    <h2 style="margin:0 0 14px;font-size:20px;line-height:1.25;color:#ffffff;">${heading}</h2>
+    ${paragraphs}
+    ${ctaBlock}
+  </div>
+  <div style="padding:14px 22px;background:#060b17;border-top:1px solid rgba(255,255,255,0.06);font-size:11px;color:#64748b;text-align:center;">
+    <p style="margin:0 0 4px;">928Tech LLC • Fort Mohave, Arizona • (928) 458-8121</p>
+    <span style="color:#94a3b8;text-decoration:underline;">Unsubscribe from future emails</span>
+  </div>
+</div>`;
+    };
+
+    const renderPreview = () => {
+      previewFrame.innerHTML = buildEmailHtml();
+    };
+
+    const renderSubscribers = () => {
+      const q = subSearch.value.trim().toLowerCase();
+      const status = subStatusFilter.value;
+      const filtered = subscribers.filter((s) => {
+        if (status && s.status !== status) return false;
+        if (q && !`${s.email} ${s.source_page}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        subscribersBody.innerHTML = '<tr><td colspan="5" class="empty-state">No matching subscribers.</td></tr>';
+        return;
+      }
+
+      subscribersBody.innerHTML = filtered
+        .map(
+          (s) => `<tr>
+            <td><strong>${escapeHtml(s.email)}</strong></td>
+            <td>
+              <button type="button" class="status-pill ${s.status}" data-sub-action="toggle" data-id="${s.id}" data-status="${s.status}">
+                ${s.status === 'active' ? 'Active' : 'Unsubscribed'}
+              </button>
+            </td>
+            <td><code>${escapeHtml(s.source_page || '/')}</code></td>
+            <td>${new Date(s.subscribed_at).toLocaleDateString()}</td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="mini-btn danger" data-sub-action="delete" data-id="${s.id}">Delete</button>
+              </div>
+            </td>
+          </tr>`
+        )
+        .join('');
+    };
+
+    const renderCampaigns = () => {
+      if (!campaigns.length) {
+        campaignsBody.innerHTML = '<tr><td colspan="5" class="empty-state">No saved campaigns yet.</td></tr>';
+        return;
+      }
+      campaignsBody.innerHTML = campaigns
+        .map(
+          (c) => `<tr>
+            <td><strong>${escapeHtml(c.subject)}</strong></td>
+            <td><span class="status-pill ${c.status === 'sent' ? 'active' : 'unsubscribed'}">${c.status}</span></td>
+            <td>${c.sent_count || 0}</td>
+            <td>${new Date(c.updated_at).toLocaleDateString()}</td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="mini-btn" data-camp-action="load" data-id="${c.id}">Load</button>
+                <button type="button" class="mini-btn danger" data-camp-action="delete" data-id="${c.id}">Delete</button>
+              </div>
+            </td>
+          </tr>`
+        )
+        .join('');
+    };
+
+    const loadData = async () => {
+      try {
+        const res = await apiFetch('/api/newsletter/list');
+        if (res.status === 401) {
+          sessionStorage.removeItem('qr_admin_passcode');
+          authGate.style.display = 'block';
+          dashboard.style.display = 'none';
+          return;
+        }
+        if (!res.ok) throw new Error('API unavailable');
+        const data = await res.json();
+        backendWarning.style.display = 'none';
+        subscribers = data.subscribers || [];
+        campaigns = data.campaigns || [];
+
+        const activeCount = subscribers.filter((s) => s.status === 'active').length;
+        const unsubCount = subscribers.length - activeCount;
+        const sentCount = campaigns.filter((c) => c.status === 'sent').length;
+
+        document.getElementById('kpi-active')!.textContent = String(activeCount);
+        document.getElementById('kpi-total')!.textContent = String(subscribers.length);
+        document.getElementById('kpi-unsub-sub')!.textContent = `${unsubCount} unsubscribed`;
+        document.getElementById('kpi-campaigns')!.textContent = String(campaigns.length);
+        document.getElementById('kpi-sent-sub')!.textContent = `${sentCount} sent`;
+
+        renderSubscribers();
+        renderCampaigns();
+      } catch {
+        backendWarning.style.display = 'block';
+      }
+    };
+
+    const unlock = async (passcode: string) => {
+      try {
+        const res = await fetch('/api/qr/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ passcode }),
+        });
+        if (res.status === 401) {
+          authError.style.display = 'block';
+          return;
+        }
+        if (res.ok) {
+          sessionStorage.setItem('qr_admin_passcode', passcode);
+          authError.style.display = 'none';
+          authGate.style.display = 'none';
+          dashboard.style.display = 'block';
+          renderPreview();
+          await loadData();
+          return;
+        }
+      } catch {}
+
+      if (passcode === 'Urbnized2014!') {
+        sessionStorage.setItem('qr_admin_passcode', passcode);
+        authError.style.display = 'none';
+        authGate.style.display = 'none';
+        dashboard.style.display = 'block';
+        backendWarning.style.display = 'block';
+        renderPreview();
+      } else {
+        authError.style.display = 'block';
+      }
+    };
+
+    if (getPasscode()) unlock(getPasscode());
+
+    authForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      unlock(authInput.value.trim());
+    });
+
+    document.getElementById('nl-logout-btn')!.addEventListener('click', () => {
+      sessionStorage.removeItem('qr_admin_passcode');
+      dashboard.style.display = 'none';
+      authGate.style.display = 'block';
+      authInput.value = '';
+    });
+
+    document.getElementById('nl-refresh-btn')!.addEventListener('click', loadData);
+
+    [campSubject, campPreheader, campHeading, campBody, campCtaText, campCtaUrl].forEach((el) => {
+      el.addEventListener('input', renderPreview);
+    });
+
+    const saveDraft = async (): Promise<string | null> => {
+      campStatus.style.display = 'none';
+      const res = await apiFetch('/api/newsletter/campaigns/save', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: campId.value || undefined,
+          subject: campSubject.value.trim(),
+          preheader: campPreheader.value.trim(),
+          heading: campHeading.value.trim(),
+          body_html: campBody.value.trim(),
+          cta_text: campCtaText.value.trim(),
+          cta_url: campCtaUrl.value.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        campStatus.className = 'nl-alert error';
+        campStatus.textContent = data.error || 'Could not save draft.';
+        campStatus.style.display = 'block';
+        return null;
+      }
+      campId.value = data.id;
+      newCampaignBtn.style.display = 'inline-flex';
+      campStatus.className = 'nl-alert success';
+      campStatus.textContent = 'Campaign draft saved!';
+      campStatus.style.display = 'block';
+      await loadData();
+      return data.id;
+    };
+
+    document.getElementById('nl-campaign-form')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await saveDraft();
+    });
+
+    newCampaignBtn.addEventListener('click', () => {
+      campId.value = '';
+      (document.getElementById('nl-campaign-form') as HTMLFormElement).reset();
+      newCampaignBtn.style.display = 'none';
+      campStatus.style.display = 'none';
+      renderPreview();
+    });
+
+    document.getElementById('copy-html-btn')!.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(buildEmailHtml());
+      campStatus.className = 'nl-alert success';
+      campStatus.textContent = 'Branded HTML copied to clipboard!';
+      campStatus.style.display = 'block';
+    });
+
+    document.getElementById('download-html-btn')!.addEventListener('click', () => {
+      const blob = new Blob([buildEmailHtml()], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '928tech-newsletter.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    const sendCampaign = async (testEmail?: string) => {
+      const savedId = await saveDraft();
+      if (!savedId) return;
+      if (!testEmail && !confirm('Send this newsletter to all active subscribers now?')) return;
+
+      const res = await apiFetch('/api/newsletter/campaigns/send', {
+        method: 'POST',
+        body: JSON.stringify({ id: savedId, testEmail }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        campStatus.className = data.needsEmailBinding ? 'nl-alert warning' : 'nl-alert error';
+        campStatus.textContent = data.error || 'Failed to send.';
+        campStatus.style.display = 'block';
+        return;
+      }
+      campStatus.className = 'nl-alert success';
+      campStatus.textContent = testEmail
+        ? `Test email sent to ${testEmail}!`
+        : `Newsletter sent to ${data.sent} active subscriber(s)!`;
+      campStatus.style.display = 'block';
+      await loadData();
+    };
+
+    document.getElementById('send-campaign-btn')!.addEventListener('click', () => sendCampaign());
+    document.getElementById('send-test-btn')!.addEventListener('click', () => {
+      const testEmail = (document.getElementById('test-send-email') as HTMLInputElement).value.trim();
+      if (!testEmail) {
+        campStatus.className = 'nl-alert error';
+        campStatus.textContent = 'Enter a test email address first.';
+        campStatus.style.display = 'block';
+        return;
+      }
+      sendCampaign(testEmail);
+    });
+
+    [subSearch, subStatusFilter].forEach((el) => {
+      el.addEventListener('input', renderSubscribers);
+      el.addEventListener('change', renderSubscribers);
+    });
+
+    document.getElementById('copy-emails-btn')!.addEventListener('click', async () => {
+      const activeEmails = subscribers.filter((s) => s.status === 'active').map((s) => s.email).join(', ');
+      await navigator.clipboard.writeText(activeEmails);
+      alert(activeEmails ? `Copied ${subscribers.filter((s) => s.status === 'active').length} active email(s)!` : 'No active subscribers yet.');
+    });
+
+    document.getElementById('export-csv-btn')!.addEventListener('click', async () => {
+      const res = await apiFetch('/api/newsletter/export');
+      if (!res.ok) return;
+      const csv = await res.text();
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '928tech-subscribers.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById('add-sub-form')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('add-sub-email') as HTMLInputElement;
+      const email = input.value.trim();
+      if (!email) return;
+      const res = await apiFetch('/api/newsletter/add', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      if (res.ok) {
+        input.value = '';
+        await loadData();
+      }
+    });
+
+    subscribersBody.addEventListener('click', async (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-sub-action]') as HTMLButtonElement | null;
+      if (!btn) return;
+      const action = btn.dataset.subAction;
+      const id = btn.dataset.id;
+      if (action === 'toggle' && id) {
+        const nextStatus = btn.dataset.status === 'active' ? 'unsubscribed' : 'active';
+        await apiFetch('/api/newsletter/toggle', {
+          method: 'PATCH',
+          body: JSON.stringify({ id, status: nextStatus }),
+        });
+        await loadData();
+      } else if (action === 'delete' && id) {
+        if (confirm('Remove this subscriber from the database?')) {
+          await apiFetch(`/api/newsletter/delete?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+          await loadData();
+        }
+      }
+    });
+
+    campaignsBody.addEventListener('click', async (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-camp-action]') as HTMLButtonElement | null;
+      if (!btn) return;
+      const action = btn.dataset.campAction;
+      const id = btn.dataset.id;
+      const camp = campaigns.find((c) => c.id === id);
+      if (action === 'load' && camp) {
+        campId.value = camp.id;
+        campSubject.value = camp.subject;
+        campPreheader.value = camp.preheader;
+        campHeading.value = camp.heading;
+        campBody.value = camp.body_html;
+        campCtaText.value = camp.cta_text;
+        campCtaUrl.value = camp.cta_url;
+        newCampaignBtn.style.display = 'inline-flex';
+        renderPreview();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (action === 'delete' && id) {
+        if (confirm('Delete this saved campaign?')) {
+          await apiFetch(`/api/newsletter/campaigns/delete?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+          await loadData();
+        }
+      }
+    });
+  });
+</script>

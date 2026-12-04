@@ -2,16 +2,15 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import ArizonaBadge from '../components/ArizonaBadge.astro';
 import ServiceCard from '../components/ServiceCard.astro';
 import FaqAccordion from '../components/FaqAccordion.astro';
 
-const pageTitle = "928Tech | Premium Arizona Web Design & SEO/AEO/GEO";
-const pageDescription = "High-performance web design, hosting, and AI-optimized SEO/AEO/GEO services for local Arizona small businesses. Get found on Google, Siri, Alexa, and ChatGPT.";
+const pageTitle = "928Tech | Arizona Web Design, Local SEO & Tech Support";
+const pageDescription = "High-performance custom web design, edge hosting, local SEO, and in-home tech support for Arizona small businesses and families.";
 
 const servicesList = [
   {
-    title: "Bespoke Web Design",
+    title: "Custom-Crafted Web Design",
     description: "Lightning-fast custom-coded sites. No slow page builders. Fully owned code assets designed to maximize client inquiries.",
     href: "/services/web-design",
     iconName: "web" as const,
@@ -26,12 +25,12 @@ const servicesList = [
     colorTheme: "blue" as const
   },
   {
-    title: "SEO / AEO / GEO Optimization",
-    description: "Don't just rank on Google. We optimize your business to show up inside ChatGPT, Siri, Alexa, Claude, and Perplexity AI citations.",
+    title: "Local SEO & Search Visibility",
+    description: "Get found on Google Search and Google Maps with clean semantic code, fast mobile load times, and built-in local business schema.",
     href: "/services/seo-aeo-geo",
     iconName: "brain" as const,
     colorTheme: "sunset" as const,
-    badgeText: "Future Ready"
+    badgeText: "Local Growth"
   },
   {
     title: "In-Home Tech Help & Setup",
@@ -49,8 +48,8 @@ const homeFaq = [
     answer: "Template builders load large quantities of unseen, bloated code to make drag-and-drop interfaces work. This slows your mobile page load to 4-8 seconds, causing local visitors to drop off before they see your services. 928Tech custom-codes sites using modern frameworks like Astro. This produces 100% clean HTML that compiles to global CDN edge hosts, loading in under 0.5 seconds for perfect 100/100 performance scores and superior Google rankings."
   },
   {
-    question: "What is AEO & GEO search optimization?",
-    answer: "Traditional Search Engine Optimization (SEO) optimizes for desktop blue search links. Answer Engine Optimization (AEO) and Generative Engine Optimization (GEO) optimize your data structures so AI assistants (Siri, Alexa) and LLMs (ChatGPT, Claude, Perplexity) fetch and explicitly **cite your local business** in conversational results. At 928Tech, we embed hyper-targeted local Schema markup so artificial intelligence systems immediately understand and recommend your services."
+    question: "How do you help my business rank on Google & local search?",
+    answer: "Google rewards fast, clean, mobile-friendly websites with clear local signals. Every 928Tech site is built with **sub-second page loads**, clean heading hierarchy, and **automatic LocalBusiness Schema markup** (your address, hours, phone, and services) so Google Search, Google Maps, and modern search assistants immediately understand and recommend your business."
   },
   {
     question: "Do I actually own my website files and domain name?",
@@ -86,8 +85,7 @@ const testimonials = [
     <div class="glow-blob glow-blob-1"></div>
     <div class="container grid-2 align-center">
       <div class="hero-content animate-slide-up">
-        <ArizonaBadge />
-        <h1 class="hero-title mt-space-2">Arizona's Premium <span class="text-gradient-green">Web Design</span> &amp; AI Search Agency</h1>
+        <h1 class="hero-title">Arizona’s Trusted <span class="text-gradient-green">Web Design</span> &amp; Tech Support</h1>
         <p class="hero-lead">
           We don't rent you slow, generic template sites. We write high-performance custom code that loads in under 0.5s, outranks competitors locally, and secures cited recommendations inside ChatGPT, Siri, and Google.
         </p>
@@ -133,7 +131,7 @@ const testimonials = [
             When local customers search for service contractors or professional practices on mobile phones with weak 4G signals, they abandon slow websites immediately.
           </p>
           <p>
-            For every **1-second delay** in loading speeds, your business loses **7% in conversion inquiries**. Templated DIY sites drag down your search performance and increase advertising cost-per-click rates.
+            For every <strong>1-second delay</strong> in loading speeds, your business loses <strong>7% in conversion inquiries</strong>. Templated DIY sites drag down your search performance and increase advertising cost-per-click rates.
           </p>
           <p>
             We compile Astro markup directly to global CDN servers, meaning your pages load almost instantly worldwide.
@@ -156,28 +154,42 @@ const testimonials = [
         </div>
 
         <div class="perf-visual">
-          <div class="speed-bars card-glass">
+          <div class="speed-bars card-glass" id="lighthouse-chart">
             <h4 class="speed-bars-title">Lighthouse Performance Ratings</h4>
             <div class="speed-bar-row">
-              <span class="speed-label">928Tech Build</span>
+              <span class="speed-label">928Tech Custom Build</span>
               <div class="speed-bar-container">
-                <div class="speed-bar-fill green" style="width: 100%;"></div>
+                <div class="speed-bar-fill green" data-target-width="100%" style="width: 0%;"></div>
               </div>
-              <span class="speed-score green-text">100/100 Perfect</span>
-            </div>
-            <div class="speed-bar-row">
-              <span class="speed-label">Wix Template</span>
-              <div class="speed-bar-container">
-                <div class="speed-bar-fill red" style="width: 48%;"></div>
-              </div>
-              <span class="speed-score red-text">48/100 Slow</span>
+              <span class="speed-score green-text" data-target-score="100" data-suffix="/100 Perfect">0/100 Perfect</span>
             </div>
             <div class="speed-bar-row">
               <span class="speed-label">Squarespace Build</span>
               <div class="speed-bar-container">
-                <div class="speed-bar-fill yellow" style="width: 62%;"></div>
+                <div class="speed-bar-fill yellow" data-target-width="62%" style="width: 0%;"></div>
               </div>
-              <span class="speed-score yellow-text">62/100 Medium</span>
+              <span class="speed-score yellow-text" data-target-score="62" data-suffix="/100 Medium">0/100 Medium</span>
+            </div>
+            <div class="speed-bar-row">
+              <span class="speed-label">WordPress (Bloated Theme)</span>
+              <div class="speed-bar-container">
+                <div class="speed-bar-fill yellow" data-target-width="54%" style="width: 0%;"></div>
+              </div>
+              <span class="speed-score yellow-text" data-target-score="54" data-suffix="/100 Slow">0/100 Slow</span>
+            </div>
+            <div class="speed-bar-row">
+              <span class="speed-label">Wix Template</span>
+              <div class="speed-bar-container">
+                <div class="speed-bar-fill red" data-target-width="48%" style="width: 0%;"></div>
+              </div>
+              <span class="speed-score red-text" data-target-score="48" data-suffix="/100 Slow">0/100 Slow</span>
+            </div>
+            <div class="speed-bar-row">
+              <span class="speed-label">GoDaddy Builder</span>
+              <div class="speed-bar-container">
+                <div class="speed-bar-fill red" data-target-width="41%" style="width: 0%;"></div>
+              </div>
+              <span class="speed-score red-text" data-target-score="41" data-suffix="/100 Poor">0/100 Poor</span>
             </div>
           </div>
         </div>
@@ -226,13 +238,13 @@ const testimonials = [
   <section class="cta-banner section-spacing">
     <div class="container text-center card-glass cta-card relative overflow-hidden">
       <div class="glow-blob glow-blob-1"></div>
-      <h2 class="cta-title">Ready for a Fair, High-Performance Web Strategy?</h2>
+      <h2 class="cta-title">Ready for a Fair, High-Performance Web Solution?</h2>
       <p class="cta-subtitle">Get an itemized custom scope of work outlining exactly how we will code, optimize, and launch your business website.</p>
       <div class="cta-actions">
         <a href="/pricing" class="btn btn-sunset">Calculate Quote Online</a>
         <a href="/contact" class="btn btn-secondary">Get a Free Strategy Blueprint</a>
       </div>
-      <p class="phone-disclaimer mt-space-2">Or call the founder directly at: <a href="tel:928-458-8121" class="text-gradient-green"><strong>928-458-8121</strong></a></p>
+      <p class="phone-disclaimer mt-space-2">Or call the team directly at: <a href="tel:928-458-8121" class="text-gradient-green"><strong>928-458-8121</strong></a></p>
     </div>
   </section>
 
@@ -310,7 +322,7 @@ const testimonials = [
 
   /* Section headers */
   .section-header {
-    max-width: 700px;
+    max-width: 860px;
     margin: 0 auto var(--space-4);
   }
   .section-title {
@@ -320,6 +332,11 @@ const testimonials = [
   .section-subtitle {
     font-size: 1.05rem;
     color: var(--color-text-secondary);
+  }
+  @media (min-width: 1024px) {
+    .home-testimonials .section-subtitle {
+      white-space: nowrap;
+    }
   }
 
   /* Why custom code */
@@ -381,6 +398,7 @@ const testimonials = [
   .speed-bar-fill {
     height: 100%;
     border-radius: var(--radius-full);
+    transition: width 1.1s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .speed-bar-fill.green { background: var(--color-accent-green); }
   .speed-bar-fill.yellow { background: var(--color-accent-gold); }
@@ -467,3 +485,49 @@ const testimonials = [
     color: var(--color-text-secondary);
   }
 </style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const chart = document.getElementById('lighthouse-chart');
+    if (!chart) return;
+
+    const animateChart = () => {
+      const bars = chart.querySelectorAll<HTMLElement>('.speed-bar-fill[data-target-width]');
+      const scores = chart.querySelectorAll<HTMLElement>('.speed-score[data-target-score]');
+
+      bars.forEach((bar, index) => {
+        setTimeout(() => {
+          bar.style.width = bar.dataset.targetWidth || '0%';
+        }, index * 100);
+      });
+
+      scores.forEach((scoreEl) => {
+        const target = Number(scoreEl.dataset.targetScore || 0);
+        const suffix = scoreEl.dataset.suffix || '';
+        const duration = 1000;
+        const start = performance.now();
+
+        const tick = (now: number) => {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          scoreEl.textContent = `${Math.round(target * eased)}${suffix}`;
+          if (progress < 1) {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          animateChart();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(chart);
+  });
+</script>

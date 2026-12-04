@@ -22,6 +22,15 @@ export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
   QR_ADMIN_PASSWORD?: string;
+  EMAIL?: {
+    send(message: {
+      from: string | { email: string; name?: string };
+      to: string | string[];
+      subject: string;
+      html?: string;
+      text?: string;
+    }): Promise<unknown>;
+  };
 }
 
 interface QrCodeRow {
@@ -84,10 +93,38 @@ async function ensureSchema(db: D1Database): Promise<void> {
         FOREIGN KEY (qr_id) REFERENCES qr_codes(id) ON DELETE CASCADE
       )
     `),
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+        id TEXT PRIMARY KEY,
+        email TEXT UNIQUE NOT NULL,
+        source_page TEXT NOT NULL DEFAULT '/',
+        status TEXT NOT NULL DEFAULT 'active',
+        subscribed_at TEXT NOT NULL,
+        unsubscribed_at TEXT
+      )
+    `),
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS newsletter_campaigns (
+        id TEXT PRIMARY KEY,
+        subject TEXT NOT NULL,
+        preheader TEXT NOT NULL DEFAULT '',
+        heading TEXT NOT NULL DEFAULT '',
+        body_html TEXT NOT NULL,
+        cta_text TEXT NOT NULL DEFAULT '',
+        cta_url TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'draft',
+        sent_count INTEGER NOT NULL DEFAULT 0,
+        sent_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_qr_codes_slug ON qr_codes(slug)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_qr_codes_project ON qr_codes(project)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_qr_scans_qr_id ON qr_scans(qr_id)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_qr_scans_scanned_at ON qr_scans(scanned_at)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_newsletter_email ON newsletter_subscribers(email)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_newsletter_status ON newsletter_subscribers(status)`),
   ]);
   schemaInitialized = true;
 }
@@ -425,6 +462,298 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   return jsonResponse({ error: 'Not found' }, 404);
 }
 
+function buildNewsletterEmailHtml(
+  campaign: {
+    subject: string;
+    preheader: string;
+    heading: string;
+    body_html: string;
+    cta_text: string;
+    cta_url: string;
+  },
+  origin: string,
+  recipientEmail: string
+): string {
+  const unsubUrl = `${origin}/api/newsletter/unsubscribe?email=${encodeURIComponent(recipientEmail)}`;
+  const safeBody = campaign.body_html
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 16px;color:#cbd5e1;font-size:16px;line-height:1.6;">${p.replace(/\n/g, '<br/>')}</p>`)
+    .join('');
+
+  const ctaBlock =
+    campaign.cta_text && campaign.cta_url
+      ? `<div style="margin:24px 0 8px;">
+          <a href="${campaign.cta_url}" style="display:inline-block;background:#0BB55C;color:#040914;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:15px;">${campaign.cta_text}</a>
+        </div>`
+      : '';
+
+  return `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;background:#040914;font-family:Inter,Arial,sans-serif;color:#f8fafc;">
+  <div style="max-width:600px;margin:0 auto;background:#0d1527;border:1px solid rgba(255,255,255,0.08);border-radius:16px;overflow:hidden;">
+    <div style="padding:24px 28px;border-bottom:1px solid rgba(255,255,255,0.08);">
+      <span style="font-size:22px;font-weight:800;color:#0BB55C;">928<span style="color:#f8fafc;">TECH</span></span>
+      <span style="float:right;font-size:12px;color:#94a3b8;padding-top:6px;">Arizona Web &amp; Tech Insights</span>
+    </div>
+    <div style="padding:28px;">
+      ${campaign.heading ? `<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;color:#ffffff;">${campaign.heading}</h1>` : ''}
+      ${safeBody}
+      ${ctaBlock}
+    </div>
+    <div style="padding:18px 28px;background:#060b17;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;color:#64748b;text-align:center;">
+      <p style="margin:0 0 6px;">928Tech LLC • Fort Mohave, Arizona • (928) 458-8121</p>
+      <a href="${unsubUrl}" style="color:#94a3b8;text-decoration:underline;">Unsubscribe from future emails</a>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+async function handleNewsletterApi(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  if (!env.DB) {
+    return jsonResponse({ error: 'D1 database binding (DB) is not configured.' }, 500);
+  }
+
+  await ensureSchema(env.DB);
+
+  // Public subscribe endpoint
+  if (path === '/api/newsletter/subscribe' && request.method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as { email?: string; source_page?: string };
+    const email = (body.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return jsonResponse({ error: 'Please enter a valid email address.' }, 400);
+    }
+
+    const now = new Date().toISOString();
+    const existing = await env.DB.prepare(
+      'SELECT id, status FROM newsletter_subscribers WHERE email = ? LIMIT 1'
+    ).bind(email).first<{ id: string; status: string }>();
+
+    if (existing) {
+      if (existing.status === 'active') {
+        return jsonResponse({ ok: true, alreadySubscribed: true });
+      }
+      await env.DB.prepare(
+        "UPDATE newsletter_subscribers SET status = 'active', subscribed_at = ?, unsubscribed_at = NULL WHERE id = ?"
+      ).bind(now, existing.id).run();
+      return jsonResponse({ ok: true, resubscribed: true });
+    }
+
+    await env.DB.prepare(
+      `INSERT INTO newsletter_subscribers (id, email, source_page, status, subscribed_at)
+       VALUES (?, ?, ?, 'active', ?)`
+    ).bind(crypto.randomUUID(), email, (body.source_page || '/').slice(0, 120), now).run();
+
+    return jsonResponse({ ok: true }, 201);
+  }
+
+  // Public one-click unsubscribe endpoint
+  if (path === '/api/newsletter/unsubscribe' && request.method === 'GET') {
+    const email = (url.searchParams.get('email') || '').trim().toLowerCase();
+    if (email) {
+      await env.DB.prepare(
+        "UPDATE newsletter_subscribers SET status = 'unsubscribed', unsubscribed_at = ? WHERE email = ?"
+      ).bind(new Date().toISOString(), email).run();
+    }
+    return new Response(
+      '<html><body style="font-family:sans-serif;background:#040914;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;"><div style="text-align:center;max-width:420px;padding:24px;"><h2>You have been unsubscribed</h2><p style="color:#94a3b8;">You will no longer receive newsletter emails from 928Tech.</p><a href="/" style="color:#0BB55C;">Return to 928Tech</a></div></body></html>',
+      { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+    );
+  }
+
+  // All other routes require admin auth
+  if (!isAuthorized(request, env)) {
+    return jsonResponse({ error: 'Unauthorized' }, 401);
+  }
+
+  if (path === '/api/newsletter/list' && request.method === 'GET') {
+    const { results: subscribers } = await env.DB.prepare(
+      'SELECT * FROM newsletter_subscribers ORDER BY subscribed_at DESC'
+    ).all();
+    const { results: campaigns } = await env.DB.prepare(
+      'SELECT * FROM newsletter_campaigns ORDER BY updated_at DESC'
+    ).all();
+    return jsonResponse({ subscribers, campaigns });
+  }
+
+  if (path === '/api/newsletter/add' && request.method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as { email?: string };
+    const email = (body.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return jsonResponse({ error: 'Valid email is required.' }, 400);
+    }
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO newsletter_subscribers (id, email, source_page, status, subscribed_at)
+       VALUES (?, ?, 'admin-manual', 'active', ?)
+       ON CONFLICT(email) DO UPDATE SET status = 'active', unsubscribed_at = NULL`
+    ).bind(crypto.randomUUID(), email, now).run();
+    return jsonResponse({ ok: true }, 201);
+  }
+
+  if (path === '/api/newsletter/toggle' && request.method === 'PATCH') {
+    const body = (await request.json().catch(() => ({}))) as { id?: string; status?: string };
+    if (!body.id) return jsonResponse({ error: 'Missing id' }, 400);
+    const nextStatus = body.status === 'unsubscribed' ? 'unsubscribed' : 'active';
+    const unsubAt = nextStatus === 'unsubscribed' ? new Date().toISOString() : null;
+    await env.DB.prepare(
+      'UPDATE newsletter_subscribers SET status = ?, unsubscribed_at = ? WHERE id = ?'
+    ).bind(nextStatus, unsubAt, body.id).run();
+    return jsonResponse({ ok: true });
+  }
+
+  if (path === '/api/newsletter/delete' && request.method === 'DELETE') {
+    const id = url.searchParams.get('id') || '';
+    if (!id) return jsonResponse({ error: 'Missing id' }, 400);
+    await env.DB.prepare('DELETE FROM newsletter_subscribers WHERE id = ?').bind(id).run();
+    return jsonResponse({ ok: true });
+  }
+
+  if (path === '/api/newsletter/export' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(
+      'SELECT email, status, source_page, subscribed_at FROM newsletter_subscribers ORDER BY subscribed_at DESC'
+    ).all<{ email: string; status: string; source_page: string; subscribed_at: string }>();
+    const csv = ['email,status,source_page,subscribed_at']
+      .concat(results.map((r) => `"${r.email}","${r.status}","${r.source_page}","${r.subscribed_at}"`))
+      .join('\n');
+    return new Response(csv, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="928tech-subscribers.csv"',
+      },
+    });
+  }
+
+  if (path === '/api/newsletter/campaigns/save' && request.method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as {
+      id?: string;
+      subject?: string;
+      preheader?: string;
+      heading?: string;
+      body_html?: string;
+      cta_text?: string;
+      cta_url?: string;
+    };
+    const subject = (body.subject || '').trim();
+    const bodyHtml = (body.body_html || '').trim();
+    if (!subject || !bodyHtml) {
+      return jsonResponse({ error: 'Subject and message body are required.' }, 400);
+    }
+
+    const now = new Date().toISOString();
+    if (body.id) {
+      await env.DB.prepare(
+        `UPDATE newsletter_campaigns
+         SET subject = ?, preheader = ?, heading = ?, body_html = ?, cta_text = ?, cta_url = ?, updated_at = ?
+         WHERE id = ?`
+      ).bind(
+        subject,
+        (body.preheader || '').trim(),
+        (body.heading || '').trim(),
+        bodyHtml,
+        (body.cta_text || '').trim(),
+        (body.cta_url || '').trim(),
+        now,
+        body.id
+      ).run();
+      return jsonResponse({ ok: true, id: body.id });
+    }
+
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      `INSERT INTO newsletter_campaigns (id, subject, preheader, heading, body_html, cta_text, cta_url, status, sent_count, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', 0, ?, ?)`
+    ).bind(
+      id,
+      subject,
+      (body.preheader || '').trim(),
+      (body.heading || '').trim(),
+      bodyHtml,
+      (body.cta_text || '').trim(),
+      (body.cta_url || '').trim(),
+      now,
+      now
+    ).run();
+    return jsonResponse({ ok: true, id }, 201);
+  }
+
+  if (path === '/api/newsletter/campaigns/delete' && request.method === 'DELETE') {
+    const id = url.searchParams.get('id') || '';
+    if (!id) return jsonResponse({ error: 'Missing id' }, 400);
+    await env.DB.prepare('DELETE FROM newsletter_campaigns WHERE id = ?').bind(id).run();
+    return jsonResponse({ ok: true });
+  }
+
+  if (path === '/api/newsletter/campaigns/send' && request.method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as {
+      id?: string;
+      testEmail?: string;
+    };
+    if (!body.id) return jsonResponse({ error: 'Save the campaign draft first.' }, 400);
+
+    const campaign = await env.DB.prepare(
+      'SELECT * FROM newsletter_campaigns WHERE id = ? LIMIT 1'
+    ).bind(body.id).first<{
+      id: string;
+      subject: string;
+      preheader: string;
+      heading: string;
+      body_html: string;
+      cta_text: string;
+      cta_url: string;
+    }>();
+    if (!campaign) return jsonResponse({ error: 'Campaign not found.' }, 404);
+
+    if (!env.EMAIL) {
+      return jsonResponse({
+        error: 'Cloudflare Email Sending binding (EMAIL) is not configured in wrangler.jsonc yet. You can still copy or download the HTML newsletter below!',
+        needsEmailBinding: true,
+      }, 400);
+    }
+
+    const recipients: string[] = [];
+    if (body.testEmail) {
+      recipients.push(body.testEmail.trim().toLowerCase());
+    } else {
+      const { results } = await env.DB.prepare(
+        "SELECT email FROM newsletter_subscribers WHERE status = 'active'"
+      ).all<{ email: string }>();
+      for (const r of results) recipients.push(r.email);
+    }
+
+    if (!recipients.length) {
+      return jsonResponse({ error: 'No active subscribers to send to.' }, 400);
+    }
+
+    let sent = 0;
+    for (const email of recipients) {
+      const html = buildNewsletterEmailHtml(campaign, url.origin, email);
+      await env.EMAIL.send({
+        from: { email: 'newsletter@928tech.com', name: '928Tech' },
+        to: email,
+        subject: campaign.subject,
+        html,
+        text: `${campaign.heading ? campaign.heading + '\n\n' : ''}${campaign.body_html}${campaign.cta_url ? '\n\n' + campaign.cta_text + ': ' + campaign.cta_url : ''}`,
+      });
+      sent++;
+    }
+
+    if (!body.testEmail) {
+      const now = new Date().toISOString();
+      await env.DB.prepare(
+        "UPDATE newsletter_campaigns SET status = 'sent', sent_count = ?, sent_at = ?, updated_at = ? WHERE id = ?"
+      ).bind(sent, now, now, campaign.id).run();
+    }
+
+    return jsonResponse({ ok: true, sent });
+  }
+
+  return jsonResponse({ error: 'Not found' }, 404);
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -438,6 +767,10 @@ export default {
 
     if (url.pathname.startsWith('/api/qr/')) {
       return handleApi(request, env);
+    }
+
+    if (url.pathname.startsWith('/api/newsletter/')) {
+      return handleNewsletterApi(request, env);
     }
 
     return env.ASSETS.fetch(request);
