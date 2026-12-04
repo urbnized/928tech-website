@@ -118,12 +118,12 @@ h1, h2, h3, h4, h5, h6 {
 
 h1 {
   font-size: clamp(2.5rem, 5vw, 4.5rem);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 h2 {
   font-size: clamp(1.8rem, 4vw, 2.75rem);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
   position: relative;
 }
 
@@ -136,7 +136,7 @@ p {
   font-weight: 400;
   font-size: 1.05rem;
   color: var(--color-text-secondary);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 a {
@@ -181,20 +181,20 @@ select:focus-visible {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
 }
 @media (min-width: 768px) {
   .container {
-    padding: 0 var(--space-6);
+    padding: 0 var(--space-4);
   }
 }
 
 .section-spacing {
-  padding: var(--space-12) 0;
+  padding: var(--space-4) 0;
 }
 @media (min-width: 768px) {
   .section-spacing {
-    padding: var(--space-16) 0;
+    padding: var(--space-6) 0;
   }
 }
 
@@ -322,31 +322,31 @@ select:focus-visible {
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 .grid-3, .grid-4 {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 @media (min-width: 768px) {
   .grid-2 {
     grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-6);
+    gap: var(--space-4);
   }
   .grid-3, .grid-4 {
     grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-6);
+    gap: var(--space-4);
   }
 }
 @media (min-width: 1024px) {
   .grid-3 {
     grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-8);
+    gap: var(--space-4);
   }
   .grid-4 {
     grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-8);
+    gap: var(--space-4);
   }
 }
 
@@ -380,7 +380,7 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .form-label {
