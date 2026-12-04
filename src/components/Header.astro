@@ -180,21 +180,26 @@ const isServicesActive = () => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    gap: var(--space-2);
+    height: 54px;
+    overflow: visible;
   }
 
   /* Logo */
   .logo-link {
     display: flex;
     align-items: center;
-    width: auto;
-    height: 54px;
+    width: 170px;
+    height: 85px;
+    margin-top: 22px;
     flex-shrink: 0;
+    position: relative;
+    z-index: 102;
     filter: none;
   }
   .logo-image {
     height: 100%;
-    width: auto;
+    width: 100%;
     object-fit: contain;
     display: block;
   }
@@ -206,7 +211,7 @@ const isServicesActive = () => {
   .nav-list {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
   .nav-link {
     font-family: var(--font-family-heading);
@@ -501,8 +506,13 @@ const isServicesActive = () => {
 
   /* Media Queries */
   @media (min-width: 768px) {
+    .header-container {
+      height: 60px;
+    }
     .logo-link {
       width: 220px;
+      height: 110px;
+      margin-top: 28px;
     }
     .phone-link {
       display: inline-flex;
@@ -510,8 +520,18 @@ const isServicesActive = () => {
   }
 
   @media (min-width: 1024px) {
+    .header-container {
+      height: 64px;
+      gap: var(--space-3);
+    }
+    .logo-link {
+      width: 300px;
+      height: 150px;
+      margin-top: 40px;
+    }
     .desktop-nav {
       display: block;
+      margin-left: auto;
     }
     .header-cta {
       display: inline-flex;
@@ -521,6 +541,12 @@ const isServicesActive = () => {
     }
     .mobile-nav-drawer {
       display: none;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .nav-list {
+      gap: var(--space-3);
     }
   }
 </style>
