@@ -181,14 +181,14 @@
     left: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     z-index: 900;
     background-color: #040914;
     color: #f8fafc;
     overflow-y: auto;
     overflow-x: hidden;
-    display: flex;
-    justify-content: center;
-    padding: 2.5rem 1.25rem 4rem;
+    display: block;
+    padding: 2.5rem 1.25rem 5rem;
     box-sizing: border-box;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -269,6 +269,7 @@
     width: 100%;
     max-width: 860px;
     margin: 0 auto;
+    padding-bottom: 2rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -544,6 +545,8 @@
   .access-portal-card {
     width: 100%;
     max-width: 520px;
+    flex-shrink: 0;
+    box-sizing: border-box;
     background: rgba(13, 21, 39, 0.9);
     border: 2px solid rgba(11, 181, 92, 0.35);
     border-radius: 20px;
@@ -551,7 +554,7 @@
     backdrop-filter: blur(20px);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(11, 181, 92, 0.15);
     position: relative;
-    overflow: hidden;
+    overflow: visible;
     transition: transform 0.25s ease, border-color 0.25s ease;
   }
 
