@@ -71,7 +71,7 @@ const uniqueTags = [...new Set(sortedPosts.flatMap(post => post.data.tags))];
             </div>
             
             <h3 class="blog-card-title">
-              <a href={`/blog/${post.slug}`} class="blog-title-link">
+              <a href={`/blog/${post.id}`} class="blog-title-link">
                 {post.data.title}
               </a>
             </h3>
@@ -86,7 +86,7 @@ const uniqueTags = [...new Set(sortedPosts.flatMap(post => post.data.tags))];
 
             <div class="blog-card-footer">
               <span class="blog-author">By {post.data.author}</span>
-              <a href={`/blog/${post.slug}`} class="blog-read-more" aria-label={`Read ${post.data.title}`}>
+              <a href={`/blog/${post.id}`} class="blog-read-more" aria-label={`Read ${post.data.title}`}>
                 <span>Read Article</span>
                 <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="5" y1="12" x2="19" y2="12"/>

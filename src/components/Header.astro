@@ -1,13 +1,6 @@
 ---
 const currentPath = Astro.url.pathname;
 
-const navLinks = [
-  { name: 'Home', href: '/' },
-  { name: 'Pricing', href: '/pricing' },
-  { name: 'Portfolio', href: '/portfolio' },
-  { name: 'Blog', href: '/blog' }
-];
-
 const isLinkActive = (href: string) => {
   if (href === '/' && currentPath === '/') return true;
   if (href !== '/' && currentPath.startsWith(href)) return true;

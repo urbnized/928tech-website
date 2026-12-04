@@ -218,9 +218,9 @@ const localBusinessSchema = {
     <script>
       document.addEventListener('DOMContentLoaded', () => {
         // 1. Mouse coordinates for glass card glow effects
-        const cards = document.querySelectorAll('.card-glass');
+        const cards = document.querySelectorAll<HTMLElement>('.card-glass');
         cards.forEach(card => {
-          card.addEventListener('mousemove', (e) => {
+          card.addEventListener('mousemove', (e: MouseEvent) => {
             const rect = card.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
@@ -235,7 +235,7 @@ const localBusinessSchema = {
         const trigger = document.getElementById('admin-key-trigger');
         const loginModal = document.getElementById('admin-login-modal');
         const closeLogin = document.getElementById('close-login-btn');
-        const passInput = document.getElementById('admin-pass');
+        const passInput = document.getElementById('admin-pass') as HTMLInputElement | null;
         const loginSubmit = document.getElementById('login-submit-btn');
         const errorMsg = document.getElementById('login-error-msg');
         
@@ -244,19 +244,19 @@ const localBusinessSchema = {
         
         const drawer = document.getElementById('ai-edit-drawer');
         const closeDrawer = document.getElementById('close-drawer-btn');
-        const drawerInput = document.getElementById('drawer-prompt-input');
+        const drawerInput = document.getElementById('drawer-prompt-input') as HTMLTextAreaElement | null;
         const promptText = document.getElementById('compiled-prompt-text');
         const copyBtn = document.getElementById('copy-prompt-btn');
 
         const elTypePreview = document.getElementById('selected-el-type');
         const elContentPreview = document.getElementById('selected-el-content');
 
-        let selectedElement = null;
+        let selectedElement: HTMLElement | null = null;
 
         // Auto-assign data-editable and unique descriptive data-labels to all elements across the page
         const setupEditableElements = () => {
           // Select headings, paragraphs, links, buttons, lists, text inputs, textareas, selects, images, SVGs, spans, inline elements, labels, and custom layout containers
-          const elements = document.querySelectorAll(
+          const elements = document.querySelectorAll<HTMLElement>(
             'h1, h2, h3, h4, h5, h6, p, li, button, input, textarea, select, img, svg, a, span, strong, em, b, i, small, label, .btn, .badge, .nav-link, .contact-link, .contact-text, .card-glass, .hero-visual, .macbook-mockup, .perf-metric-circle, .screen-stat-box, .speed-bars'
           );
 
@@ -296,7 +296,7 @@ const localBusinessSchema = {
               // Assign clear labels based on tag types and classes
               if (el.classList.contains('card-glass')) {
                 typeLabel = 'Glass Container Card';
-                descLabel = el.querySelector('h3, h4, h2')?.innerText.trim() || el.id || 'Glass Card';
+                descLabel = el.querySelector<HTMLElement>('h3, h4, h2')?.innerText.trim() || el.id || 'Glass Card';
               } else if (el.classList.contains('hero-visual')) {
                 typeLabel = 'Hero Visual Block';
                 descLabel = 'Macbook Mockup Display';
@@ -329,10 +329,11 @@ const localBusinessSchema = {
                 descLabel = el.innerText.trim() || el.getAttribute('href') || 'Link';
               } else if (tag === 'img') {
                 typeLabel = 'Photo';
-                descLabel = el.getAttribute('alt') || el.src.substring(el.src.lastIndexOf('/') + 1) || 'Image';
+                const imgSrc = (el as HTMLImageElement).src || '';
+                descLabel = el.getAttribute('alt') || imgSrc.substring(imgSrc.lastIndexOf('/') + 1) || 'Image';
               } else if (tag === 'svg') {
                 typeLabel = 'Graphic';
-                descLabel = el.getAttribute('aria-label') || el.id || el.className.baseVal || 'SVG Vector';
+                descLabel = el.getAttribute('aria-label') || el.id || el.getAttribute('class') || 'SVG Vector';
               } else if (tag === 'input') {
                 typeLabel = 'Text Input Field';
                 descLabel = el.getAttribute('placeholder') || el.getAttribute('name') || el.id || 'Input';
@@ -413,7 +414,8 @@ const localBusinessSchema = {
         document.addEventListener('mouseover', (e) => {
           if (!document.body.classList.contains('admin-edit-active')) return;
           
-          const editable = e.target.closest('[data-editable="true"]');
+          const target = e.target as HTMLElement | null;
+          const editable = target?.closest<HTMLElement>('[data-editable="true"]');
           if (editable) {
             const rect = editable.getBoundingClientRect();
             
@@ -430,7 +432,8 @@ const localBusinessSchema = {
         document.addEventListener('mouseout', (e) => {
           if (!document.body.classList.contains('admin-edit-active')) return;
           
-          const editable = e.target.closest('[data-editable="true"]');
+          const target = e.target as HTMLElement | null;
+          const editable = target?.closest('[data-editable="true"]');
           if (editable) {
             tooltip.style.display = 'none';
             tooltip.style.opacity = '0';
@@ -514,7 +517,7 @@ const localBusinessSchema = {
             trigger.style.borderColor = '';
           }
           // Remove outlines
-          document.querySelectorAll('[data-editable]').forEach(el => {
+          document.querySelectorAll<HTMLElement>('[data-editable]').forEach(el => {
             el.style.outline = '';
           });
         }
@@ -549,8 +552,8 @@ const localBusinessSchema = {
         document.addEventListener('click', (e) => {
           if (!document.body.classList.contains('admin-edit-active')) return;
 
-          const target = e.target;
-          const editable = target.closest('[data-editable="true"]');
+          const target = e.target as HTMLElement | null;
+          const editable = target?.closest<HTMLElement>('[data-editable="true"]');
           
           if (editable) {
             e.preventDefault();
@@ -559,7 +562,7 @@ const localBusinessSchema = {
             selectedElement = editable;
             
             // Highlight selected element visually
-            document.querySelectorAll('[data-editable]').forEach(el => {
+            document.querySelectorAll<HTMLElement>('[data-editable]').forEach(el => {
               el.style.outline = '';
             });
             editable.style.outline = '2px dashed var(--color-accent-green)';
@@ -571,13 +574,16 @@ const localBusinessSchema = {
             let rawContent = '';
             const tag = editable.tagName.toLowerCase();
             if (tag === 'img') {
-              rawContent = `Image Source: "${editable.src.substring(editable.src.lastIndexOf('/') + 1)}" | Alt text: "${editable.getAttribute('alt') || ''}"`;
+              const imgSrc = (editable as HTMLImageElement).src || '';
+              rawContent = `Image Source: "${imgSrc.substring(imgSrc.lastIndexOf('/') + 1)}" | Alt text: "${editable.getAttribute('alt') || ''}"`;
             } else if (tag === 'svg') {
-              rawContent = `SVG Graphic: ${editable.getAttribute('aria-label') || editable.id || editable.className.baseVal || 'Vector icon'}`;
+              rawContent = `SVG Graphic: ${editable.getAttribute('aria-label') || editable.id || editable.getAttribute('class') || 'Vector icon'}`;
             } else if (tag === 'input' || tag === 'textarea') {
-              rawContent = `Input Field Value: "${editable.value || ''}" (Placeholder: "${editable.getAttribute('placeholder') || ''}")`;
+              const inputEl = editable as HTMLInputElement | HTMLTextAreaElement;
+              rawContent = `Input Field Value: "${inputEl.value || ''}" (Placeholder: "${editable.getAttribute('placeholder') || ''}")`;
             } else if (tag === 'select') {
-              rawContent = `Selected Menu Option: "${editable.value || ''}"`;
+              const selectEl = editable as HTMLSelectElement;
+              rawContent = `Selected Menu Option: "${selectEl.value || ''}"`;
             } else {
               rawContent = editable.innerText.trim();
             }
@@ -623,11 +629,13 @@ const localBusinessSchema = {
           if (tag === 'img') {
             oldText = `Image path: "${selectedElement.getAttribute('src') || ''}" | Alt text: "${selectedElement.getAttribute('alt') || ''}"`;
           } else if (tag === 'svg') {
-            oldText = `SVG Class/ID: "${selectedElement.className.baseVal || selectedElement.id || ''}" | OuterHTML Snippet: "${selectedElement.outerHTML.substring(0, 120)}..."`;
+            oldText = `SVG Class/ID: "${selectedElement.getAttribute('class') || selectedElement.id || ''}" | OuterHTML Snippet: "${selectedElement.outerHTML.substring(0, 120)}..."`;
           } else if (tag === 'input' || tag === 'textarea') {
-            oldText = `Name: "${selectedElement.getAttribute('name') || ''}" | Placeholder: "${selectedElement.getAttribute('placeholder') || ''}" | Value: "${selectedElement.value || ''}"`;
+            const inputEl = selectedElement as HTMLInputElement | HTMLTextAreaElement;
+            oldText = `Name: "${selectedElement.getAttribute('name') || ''}" | Placeholder: "${selectedElement.getAttribute('placeholder') || ''}" | Value: "${inputEl.value || ''}"`;
           } else if (tag === 'select') {
-            oldText = `Name: "${selectedElement.getAttribute('name') || ''}" | Selected Options Value: "${selectedElement.value || ''}"`;
+            const selectEl = selectedElement as HTMLSelectElement;
+            oldText = `Name: "${selectedElement.getAttribute('name') || ''}" | Selected Options Value: "${selectEl.value || ''}"`;
           } else {
             oldText = selectedElement.innerText.trim();
           }
