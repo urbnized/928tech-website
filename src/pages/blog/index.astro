@@ -3,7 +3,6 @@ import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
-import ArizonaBadge from '../../components/ArizonaBadge.astro';
 
 const pageTitle = "Arizona Business Growth Blog & Guides | 928Tech";
 const pageDescription = "Learn how to optimize your small business website for speed, outrank competitors locally, and get cited in ChatGPT and AI engine searches.";
@@ -23,7 +22,6 @@ const uniqueTags = [...new Set(sortedPosts.flatMap(post => post.data.tags))];
   <section class="blog-hero section-spacing relative overflow-hidden">
     <div class="glow-blob glow-blob-1"></div>
     <div class="container text-center animate-slide-up">
-      <ArizonaBadge />
       <h1 class="hero-title mt-space-2">Arizona Local <span class="text-gradient-sunset">Growth Blog &amp; Guides</span></h1>
       <p class="hero-lead">
         We make digital marketing and web design simple. Learn practical steps to rank higher on Google Maps, write high-converting copy, and optimize for Siri and ChatGPT search.
